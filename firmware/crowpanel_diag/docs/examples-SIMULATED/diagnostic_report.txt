@@ -1,0 +1,73 @@
+MESHBOY-DIAG diagnostic report (schema meshboy.diag.report v1)
+NOTE: values below are produced by the firmware on this unit. No RTC is fitted:
+      times are uptime in ms since this boot.
+
+build_id: MESHBOY-DIAG-0.1.0-SIM
+source_sha256: SIMULATION
+sdk: pico-sdk (host sim)
+compiler: host cc (Sim)
+board: CrowPanel Pico HMI 3.5 DIS01135P (RP2040), unique_id E6614103E7000000
+flash_jedec: EF 40 16 (Winbond (SIM), 4194304 bytes by JEDEC code; firmware assumes 2097152)
+uptime_ms: 657330
+boot_count: 1
+reset_cause: power-on/brown-out (SIM)
+spi_hz: lcd 62500000 touch 1953125 sd_init 390625 sd_fast 12500000
+touch_calibration: CALIBRATED (saved); x=-0.00000*rx+0.13373*ry-25.68 y=0.09520*rx-0.00000*ry-31.89; rms 0.03 px, leave-one-out max 0.08 px; z_threshold 350
+adkey_calibration: ADC0 VALID (saved); crc32 0xE81A243E
+sd: NO CARD; last error: no card detected (CMD0 no response)
+adc: rate 200 Hz, total 131266, dropped 0, late 0, missed_periods 0, interval 5000..5000 us
+loop: count 131266, max 5000 us (ever 5000 us); bus conflicts 0
+memory: static 164056 B, heap used 0 B, stack high-water 1234 of 8192 B
+
+RESULTS (status | test | reason | detail)
+PASS     | Display patterns       | operator: all checks OK | colour=1 orient=1 edges=1 clean=1; dead pixels: not inspected
+PASS     | Display update rate    | measured; operator: clean | fill 0.0 ms @62500000 Hz SPI; anim 200.0 fps; loop max 5000 us
+NOT RUN  | Backlight PWM          |  | 
+NOT RUN  | Buzzer                 |  | 
+RUNNING  | Touch calibration      | collecting | 5 targets, affine LSQ, confirmed; flash save: OK
+PASS     | Touch 3x3 verify       | 100.0% within 12px, max 4.0px | n=18 mean=2.0px max=4.0px cal=CALIBRATED (saved)
+PASS     | Touch drag/hold/taps   | operator; taps 2, max hold 460 ms | 
+NOT RUN  | Keyboard UA/Latin      | incomplete: mismatch at 3 | 
+BLOCKED  | SD integrity           | NO CARD | 
+NOT RUN  | Digital buttons        |  | 
+PASS     | AD KEY calibration     | derived and saved (CRC E81A243E) | GP26 ADC0 hyst 16 db 30 ms vref 3300 mV nominal, supply id 0
+PASS     | AD KEY validation      | rec 100/100 wrong 0 miss 0 extra 0 | unknown faults 0; released-period extra 0; debounce 30 ms
+NOT RUN  | AD KEY interference    |  | 
+NOT RUN  | AD KEY reset repeat    |  | 
+NOT RUN  | Reset/persistence      |  | 
+PASS     | Soak                   | 1 min clean | 60s scenes 12 frames 2000 sd 0/0 adc late 0 drop 0 loopmax 5000us heap 0B stack 1234B touch 0
+
+keyboard_reference: "Ґґ Єє Іі Її з'їв Meshboy-42?"
+keyboard_entered: "Ґґ "
+keyboard_first_mismatch: 3
+adkey_interference: not run
+adkey_validation: per_key 20, phase done, extra 0, released_extra 0, unknown 0
+confusion (rows=true K1..K5, cols=pred K1..K5,MISS):
+  K1      20   0   0   0   0   0
+  K2       0  20   0   0   0   0
+  K3       0   0  20   0   0   0
+  K4       0   0   0  20   0   0
+  K5       0   0   0   0  20   0
+
+adkey_c_config:
+/* AD KEY calibration by MESHBOY-DIAG-0.1.0-SIM
+ * GP26/ADC0 12-bit 200 Hz median-5
+ * vref 3300 mV (nominal), valid: yes (OK)
+ * windows ascending; outside = UNKNOWN */
+typedef struct {
+    const char *label;
+    uint16_t lo, hi;
+} adkey_window_t;
+static const adkey_window_t ADKEY_WINDOWS[6] = {
+    {"K1", 0, 183},
+    {"K2", 519, 872},
+    {"K3", 1228, 1582},
+    {"K4", 1918, 2262},
+    {"K5", 2598, 3009},
+    {"RELEASED", 3481, 3959},
+};
+#define ADKEY_HYSTERESIS_CODES 16
+#define ADKEY_DEBOUNCE_MS 30
+#define ADKEY_UNKNOWN_TIMEOUT_MS 250
+
+adkey_log: 8192 samples, 14979 not logged (log full)

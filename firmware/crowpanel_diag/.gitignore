@@ -1,0 +1,6 @@
+build/
+tests/host_tests
+tests/host_tests.dSYM/
+tests/sim/ui_sim
+tests/sim/ui_sim.dSYM/
+tests/sim/out/
