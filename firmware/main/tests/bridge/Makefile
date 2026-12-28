@@ -3,7 +3,7 @@
 # taken from the installed meshtastic command.
 CC ?= cc
 DIAG = ../../../crowpanel_diag
-CORE = $(filter-out %/ckai.c,$(wildcard ../../src/core/*.c)) $(DIAG)/src/core/utf8.c
+CORE = $(filter-out %/ckai.c %/bricks.c,$(wildcard ../../src/core/*.c)) $(DIAG)/src/core/utf8.c
 BRIDGE_PYTHON ?= $(shell for p in "$$(head -1 "$$(command -v meshtastic 2>/dev/null)" 2>/dev/null | sed -n 's/^\#!//p')" python3; do \
     [ -n "$$p" ] && $$p -c 'import meshtastic.protobuf.mesh_pb2' 2>/dev/null && echo $$p && break; done)
 

@@ -49,7 +49,7 @@ void mbs_default(mb_settings_t *s, const char *unique_id)
     s->role = 0;       /* CLIENT */
     s->hop_limit = 3;
     mbs_key_standard(s);
-    s->btn_pin = MBS_BTN_AUTO;
+    s->btn_pin = MBS_BTN_UNUSED;
     s->sound = 1;
     s->ai_level = 1;
     s->tz_min = 120;

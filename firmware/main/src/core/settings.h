@@ -9,7 +9,7 @@
 
 #define MBS_MAGIC 0x3153424Du /* 'MBS1' */
 #define MBS_VERSION 1
-#define MBS_BTN_AUTO 0xFF
+#define MBS_BTN_UNUSED 0xFF
 
 enum { MBS_KEY_KEEP = 0, /* leave the key that is in the radio */
        MBS_KEY_SET = 1 };
@@ -20,12 +20,13 @@ typedef struct {
     uint8_t region, preset, role, hop_limit;
     uint8_t key_mode;
     uint8_t psk[32];
-    uint8_t btn_pin;       /* GPIO of the mode button, MBS_BTN_AUTO = any candidate */
+    uint8_t btn_pin;       /* not used since the pins are fixed (config.h); keeps the format */
     uint8_t sound;
     uint8_t ai_level, ai_colour;
     uint8_t nick_set;      /* chosen by the user, not the factory default */
     int16_t tz_min;
-    uint8_t reserved[32];
+    uint8_t board_dark;    /* checkers and dots: 0 = light board, also in older records */
+    uint8_t reserved[31];
 } mb_settings_t;
 
 void mbs_default(mb_settings_t *s, const char *unique_id);

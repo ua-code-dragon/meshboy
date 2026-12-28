@@ -5,8 +5,8 @@
 #include "board.h"
 #include "config.h"
 #include "core/utf8.h"
+#include "hal/buttons.h"
 #include "hal/link_uart.h"
-#include "hal/mode_button.h"
 #include "hal/outputs.h"
 #include "hal/sysinfo.h"
 #include "lang/mb_lang.h"
@@ -18,11 +18,12 @@
 comm_t g_comm;
 gpair_t g_pair;
 ckpair_t g_ck;
+dtpair_t g_dt;
 mb_settings_t g_set;
 bool g_autoplay;
 
-static gp_rules_t s_ck_rules;
-static const gp_rules_t *s_rules[2];
+static gp_rules_t s_ck_rules, s_dt_rules;
+static const gp_rules_t *s_rules[3];
 static bool s_saved;
 
 static struct {
@@ -80,7 +81,7 @@ static void on_pair(void *ctx, gp_event_t e)
     printf("[game] event %d, state %s, peer %s, move %u, %s\n", (int)e, gp_state_name(g_pair.st), n,
            g_pair.ply, g_pair.st == GP_OVER ? mbp_reason_name(g_pair.reason) : "");
     saver_activity(time_us_64());
-    bool here = ui_current() == &page_checkers;
+    bool here = ui_current() == (g_pair.r && g_pair.r->game == MBG_DOTS ? &page_dots : &page_checkers);
     switch (e) {
     case GPE_INVITE:
         for (int i = 0; i < GP_INVITES; i++)
@@ -127,16 +128,29 @@ void mb_init(void)
     comm_init(&g_comm, uart_write, &h, seed);
     comm_set_nick(&g_comm, g_set.nick);
     ckpair_rules(&s_ck_rules, &g_ck);
+    dtpair_rules(&s_dt_rules, &g_dt);
     s_rules[0] = &s_ck_rules;
+    s_rules[1] = &s_dt_rules;
     gp_init(&g_pair, &g_comm, s_rules, seed ^ 0x5BD1E995u);
     g_pair.on_event = on_pair;
     link_init();
-    mbtn_init(g_set.btn_pin);
+    buttons_init();
 }
 
 persist_status_t mb_save_settings(void)
 {
     persist_status_t st = persist_save(PERSIST_SLOT_MESHBOY, MBS_MAGIC, MBS_VERSION, &g_set, sizeof(g_set));
+    if (st == PERSIST_OK) s_saved = true;
+    return st;
+}
+
+persist_status_t mb_save_board(void)
+{
+    mb_settings_t s;
+    if (persist_load(PERSIST_SLOT_MESHBOY, MBS_MAGIC, MBS_VERSION, &s, sizeof(s), NULL) != PERSIST_OK || !mbs_valid(&s))
+        mbs_default(&s, sysinfo_get()->board_id);
+    s.board_dark = g_set.board_dark;
+    persist_status_t st = persist_save(PERSIST_SLOT_MESHBOY, MBS_MAGIC, MBS_VERSION, &s, sizeof(s));
     if (st == PERSIST_OK) s_saved = true;
     return st;
 }
@@ -148,6 +162,7 @@ bool mb_settings_saved(void)
 
 static void toast_tick(void);
 static void autoplay(void);
+static void buttons_act(uint64_t now);
 
 void mb_service(uint64_t now)
 {
@@ -179,15 +194,42 @@ void mb_service(uint64_t now)
     comm_tick(&g_comm, ms);
     gp_tick(&g_pair, ms);
     checkers_solo_service();
+    dots_solo_service();
     if (g_autoplay) autoplay();
-    if (mbtn_service(ms)) {
-        saver_activity(now);
-        if (ui_current() != &page_buttons) { /* that page shows the presses itself */
-            beep(1200, 25);
-            mode_next();
-        }
-    }
+    buttons_act(now);
     toast_tick();
+}
+
+/* MODE works on every page. B is BACK on the pages listed here; the games read
+ * A and B through the key map (keys_pressed), the chat and the keyboard use A.
+ * The test pages get neither: a tap made up here could spoil a touch calibration. */
+static void buttons_act(uint64_t now)
+{
+    static const page_t *const k_back[] = {&page_comm, &page_people, &page_kbd, &page_link, &page_wiring};
+    static keywatch_t k;
+    static bool started;
+    if (!started) { /* presses during the start screen do not count */
+        started = true;
+        keys_sync(&k);
+    }
+    bool a = keys_button(&k, BTN_A), b = keys_button(&k, BTN_B), mode = keys_button(&k, BTN_MODE);
+    if (!a && !b && !mode) return;
+    bool asleep = saver_active();
+    saver_activity(now);
+    if (asleep || ui_current() == &page_buttons) return; /* only wakes; that page shows the presses */
+    if (mode) {
+        beep(1200, 25);
+        mode_next();
+        return;
+    }
+    for (unsigned i = 0; b && i < sizeof(k_back) / sizeof(k_back[0]); i++)
+        if (ui_current() == k_back[i]) { /* the same as touching BACK */
+            touch_ev_t ev = {.type = TE_DOWN, .x = 40, .y = HEADER_H / 2, .t_us = now};
+            ui_dispatch_touch(&ev);
+            ev.type = TE_UP;
+            ui_dispatch_touch(&ev);
+            return;
+        }
 }
 
 static void autoplay(void)
@@ -198,9 +240,13 @@ static void autoplay(void)
     for (int i = 0; i < GP_INVITES; i++)
         if (g_pair.inv[i].used && !gp_busy(&g_pair)) gp_accept(&g_pair, i, ms);
     if (g_pair.st == GP_CHOOSING) gp_start(&g_pair, CK_WHITE, ms);
-    if (g_pair.st != GP_PLAYING || g_pair.move_open || g_ck.g.result != CK_ONGOING ||
-        g_ck.g.b.side != g_ck.my_colour)
+    if (g_pair.st != GP_PLAYING || g_pair.move_open) return;
+    if (g_pair.r->game == MBG_DOTS) { /* the program, medium */
+        if (g_dt.g.result == DT_ONGOING && g_dt.g.side == g_dt.my_colour)
+            dtpair_play(&g_dt, &g_pair, dt_ai(&g_dt.g, 1, rng++), ms);
         return;
+    }
+    if (g_ck.g.result != CK_ONGOING || g_ck.g.b.side != g_ck.my_colour) return;
     rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
     ck_moves(&g_ck.g.b, &l);
     if (l.n) {
@@ -222,7 +268,8 @@ mb_mode_t mode_current(void)
 {
     const page_t *p = ui_current();
     if (p == &page_chat) return MODE_CHAT;
-    if (p == &page_games || p == &page_game || p == &page_checkers) return MODE_GAMES;
+    if (p == &page_games || p == &page_game || p == &page_checkers || p == &page_dots || p == &page_bricks ||
+        p == &page_keys) return MODE_GAMES;
     if (p == &page_people || p == &page_kbd) return s_keep;
     return MODE_CONFIG;
 }
@@ -231,11 +278,7 @@ void mode_open(mb_mode_t m)
 {
     switch (m) {
     case MODE_CHAT: ui_goto(&page_chat); break;
-    case MODE_GAMES: /* straight back to a game of checkers that is going on */
-        if (gp_busy(&g_pair) && g_pair.st != GP_INVITING) checkers_open_pair();
-        else if (checkers_solo_running()) checkers_open_solo();
-        else ui_goto(&page_games);
-        break;
+    case MODE_GAMES: games_resume(); break; /* straight back to a game that is going on */
     default: ui_goto(&page_menu); break;
     }
 }
@@ -342,7 +385,9 @@ typedef struct {
 static const hdr_t k_hdr[] = {
     {&page_menu, page_menu_header}, {&page_comm, page_comm_header}, {&page_chat, page_chat_header},
     {&page_people, page_people_header}, {&page_games, page_games_header},
-    {&page_checkers, page_checkers_header}, {&page_game, page_game_header}, {&page_kbd, page_kbd_header},
+    {&page_checkers, page_checkers_header}, {&page_dots, page_dots_header}, {&page_game, page_game_header},
+    {&page_bricks, page_bricks_header},
+    {&page_kbd, page_kbd_header}, {&page_keys, page_keys_header},
 };
 
 static void (*header_of(const page_t *p))(void)
@@ -400,16 +445,97 @@ int mb_cell_w(uint32_t cp)
 }
 
 /* ----------------------------------------------------------------- keys */
-void keys_sync(keywatch_t *k)
+static keymap_t s_map;
+static bool s_map_read, s_map_saved;
+static uint32_t s_sim_n[KI_AD_LAST + 1], s_sim_until; /* AD keys pressed over USB */
+static uint8_t s_sim_key;
+
+const keymap_t *keys_map(void)
 {
-    for (uint8_t i = 1; i <= ADK_NKEYS; i++) k->n[i] = adk_rt_key_presses(i);
+    if (!s_map_read) {
+        s_map_read = true;
+        s_map_saved = persist_load(PERSIST_SLOT_KEYS, KEYMAP_MAGIC, KEYMAP_VERSION, &s_map, sizeof(s_map), NULL) ==
+                      PERSIST_OK && keymap_valid(&s_map);
+        if (!s_map_saved) keymap_default(&s_map);
+    }
+    return &s_map;
 }
 
-bool keys_pressed(keywatch_t *k, gk_func_t f)
+bool keys_map_saved(void)
 {
-    uint8_t key = page_game_keymap()->key[f];
-    uint32_t n = adk_rt_key_presses(key);
-    if (n == k->n[key]) return false;
-    k->n[key] = n;
+    keys_map();
+    return s_map_saved;
+}
+
+persist_status_t keys_map_save(const keymap_t *m)
+{
+    s_map = *m;
+    s_map_read = true;
+    persist_status_t st = persist_save(PERSIST_SLOT_KEYS, KEYMAP_MAGIC, KEYMAP_VERSION, &s_map, sizeof(s_map));
+    s_map_saved = st == PERSIST_OK;
+    return st;
+}
+
+const char *keys_label(int in)
+{
+    static const char *const k[KI_LAST + 1] = {"?", "K1", "K2", "K3", "K4", "K5", "A", "B"};
+    if (in >= 1 && in <= KI_AD_LAST && adk_rt_ready()) return adk_state_label(adk_rt_cal(), (uint8_t)in);
+    return in >= 1 && in <= KI_LAST ? k[in] : k[0];
+}
+
+const char *keys_func_text(int f)
+{
+    static const char *const k[KF_COUNT] = {TXT_KEYS_F_LEFT, TXT_GAME_F_UP, TXT_GAME_F_DOWN, TXT_KEYS_F_RIGHT,
+                                            TXT_KEYS_F_ENTER, TXT_GAME_F_FIRE, TXT_GAME_F_BOMB};
+    return f >= 0 && f < KF_COUNT ? k[f] : "-";
+}
+
+static uint32_t ad_presses(int in)
+{
+    return adk_rt_key_presses((uint8_t)in) + s_sim_n[in];
+}
+
+void keys_simulate(int in)
+{
+    if (in == KI_A || in == KI_B) button_simulate(in == KI_A ? BTN_A : BTN_B);
+    if (in < 1 || in > KI_AD_LAST) return;
+    s_sim_n[in]++;
+    s_sim_key = (uint8_t)in;
+    s_sim_until = mb_ms() + 120;
+}
+
+void keys_sync(keywatch_t *k)
+{
+    for (int i = 1; i <= KI_AD_LAST; i++) k->n[i] = ad_presses(i);
+    for (int i = 0; i < BTN_COUNT; i++) k->b[i] = button_presses((btn_id_t)i);
+}
+
+bool keys_button(keywatch_t *k, btn_id_t b)
+{
+    uint32_t n = button_presses(b);
+    if (n == k->b[b]) return false;
+    k->b[b] = n;
     return true;
+}
+
+bool keys_input(keywatch_t *k, int in)
+{
+    if (in == KI_A || in == KI_B) return keys_button(k, in == KI_A ? BTN_A : BTN_B);
+    uint32_t n = ad_presses(in);
+    if (n == k->n[in]) return false;
+    k->n[in] = n;
+    return true;
+}
+
+bool keys_pressed(keywatch_t *k, key_func_t f)
+{
+    return keys_input(k, keys_map()->in[f]);
+}
+
+bool keys_held(key_func_t f)
+{
+    int in = keys_map()->in[f];
+    if (in == KI_A || in == KI_B) return button_down(in == KI_A ? BTN_A : BTN_B);
+    if (s_sim_key == in && (int32_t)(mb_ms() - s_sim_until) < 0) return true;
+    return adk_rt_held() == in;
 }

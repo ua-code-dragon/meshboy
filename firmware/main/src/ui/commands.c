@@ -3,9 +3,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "board.h"
+#include "config.h"
 #include "hal/boot_guard.h"
+#include "hal/buttons.h"
 #include "hal/link_uart.h"
-#include "hal/mode_button.h"
 #include "mb.h"
 #include "pico/stdlib.h"
 #include "ui/page_adkey.h"
@@ -17,8 +18,9 @@ void commands_help(void)
     printf("radio:    radio | apply | nick <name> | channel <name> | phrase <text> | psk <64 hex> | "
            "region <n> | save | time <unix>\n"
            "chat:     people | hello | chat <text> | dm <node hex> <text> | log\n"
-           "games:    game | invite <node hex|all> | accept | start white|black | sync | leave | autoplay on|off\n"
-           "testing:  mode config|chat|games | tap <x> <y> | pins | uarttest [?] | boot | hangtest <step>\n");
+           "games:    game | invite <node hex|all> [dots] | accept | start white|black|red|blue | sync | leave | "
+           "autoplay on|off\n"
+           "testing:  mode config|chat|games | tap <x> <y> | press a|b|mode|k1..k5 | keys | pins | uarttest [?] | boot | hangtest <step>\n");
 }
 
 bool commands_touch(uint64_t now, touch_ev_t *ev)
@@ -168,17 +170,24 @@ bool commands_exec(const char *c)
         printf("clock %lu, radio: %s\n", (unsigned long)comm_unix(&g_comm, ms),
                t > 1700000000u && mtc_set_time(&g_comm.mt, ms, t) ? "set" : "not set");
     } else if (IS("game")) {
-        printf("pair: %s, peer %08lx, move %u, colour %u, %s; result %s; invitations %d\n",
-               gp_state_name(g_pair.st), (unsigned long)g_pair.peer, g_pair.ply, g_ck.my_colour,
+        bool dots = g_pair.r && g_pair.r->game == MBG_DOTS;
+        printf("pair: %s %s, peer %08lx, move %u, colour %u, %s; result %s; invitations %d\n",
+               g_pair.r ? g_pair.r->name : "-", gp_state_name(g_pair.st), (unsigned long)g_pair.peer, g_pair.ply,
+               dots ? g_dt.my_colour : g_ck.my_colour,
                g_pair.st == GP_OVER ? mbp_reason_name(g_pair.reason) : g_pair.stalled ? "STALLED" : "ok",
-               ck_result_name(g_ck.g.result), gp_invites(&g_pair));
-        printf("board %08lx; in flight: type %02x, own move open %d, retries %u, resyncs %u\n",
-               (unsigned long)ck_hash(&g_ck.g.b), g_pair.tx ? g_pair.tx_type : 0, g_pair.move_open,
-               g_pair.retries, g_pair.resyncs);
+               dots ? dt_result_name(g_dt.g.result) : ck_result_name(g_ck.g.result), gp_invites(&g_pair));
+        printf("board %08lx%s; in flight: type %02x, own move open %d, retries %u, resyncs %u\n",
+               (unsigned long)(dots ? dt_hash(&g_dt.g) : ck_hash(&g_ck.g.b)), dots ? " (dots)" : "",
+               g_pair.tx ? g_pair.tx_type : 0, g_pair.move_open, g_pair.retries, g_pair.resyncs);
+        if (dots) printf("dots: red %u, blue %u, free %u\n", g_dt.g.score[0], g_dt.g.score[1], g_dt.g.free);
         checkers_solo_info();
+        dots_info();
+        bricks_info();
+        printf("boards: %s\n", g_set.board_dark ? "dark" : "light");
     } else if (IS("invite")) {
-        if (!parse_node(arg, &node)) printf("usage: invite <node hex|all>\n");
-        else printf("%s\n", gp_invite(&g_pair, node, MBG_CHECKERS100, ms) ? "sent" : "not possible now");
+        uint8_t game = strstr(arg, "dots") ? MBG_DOTS : MBG_CHECKERS100;
+        if (!parse_node(arg, &node)) printf("usage: invite <node hex|all> [dots]\n");
+        else printf("%s\n", gp_invite(&g_pair, node, game, ms) ? "sent" : "not possible now");
     } else if (IS("accept")) {
         bool ok = false;
         for (int i = 0; i < GP_INVITES && !ok; i++) ok = gp_accept(&g_pair, i, ms);
@@ -220,12 +229,30 @@ bool commands_exec(const char *c)
             s_tap.t = 0;
         }
         printf("page %s\n", ui_current()->title);
+    } else if (IS("keys")) {
+        printf("keys:");
+        for (int f = 0; f < KF_COUNT; f++) {
+            int in = keys_map()->in[f];
+            printf(" %s ", key_func_name(f));
+            if (in > KI_AD_LAST) printf("%s;", in == KI_A ? "A" : "B");
+            else printf("K%d;", in);
+        }
+        printf(" %s\n", keys_map_saved() ? "saved" : keymap_is_default(keys_map()) ? "default" : "not saved");
+    } else if (IS("press")) {
+        if ((arg[0] | 32) == 'k') {
+            keys_simulate(arg[1] - '0');
+            return true;
+        }
+        for (int i = 0; i < BTN_COUNT; i++)
+            if ((arg[0] | 32) == (button_name((btn_id_t)i)[0] | 32)) button_simulate((btn_id_t)i);
     } else if (IS("pins")) {
-        const bprobe_t *b = mbtn_probe();
-        for (int i = 0; i < b->n; i++)
-            printf("GP%u: now %s, at rest %s, presses %lu\n", b->p[i].gpio, bp_class_name(b->p[i].cls),
-                   bp_class_name(b->p[i].idle), (unsigned long)b->p[i].presses);
-        printf("saved: %d, last pressed: %d\n", g_set.btn_pin == MBS_BTN_AUTO ? -1 : g_set.btn_pin, mbtn_last_pin());
+        static const uint8_t k_free[] = CFG_FREE_PINS;
+        static const char *const k_wire[] = {"open", "GND", "3V3"};
+        for (int i = 0; i < BTN_COUNT; i++)
+            printf("button %s, GP%u: %s, presses %lu\n", button_name((btn_id_t)i), button_pin((btn_id_t)i),
+                   button_down((btn_id_t)i) ? "pressed" : "released", (unsigned long)button_presses((btn_id_t)i));
+        for (unsigned i = 0; i < sizeof(k_free); i++)
+            printf("GP%u: %s\n", k_free[i], k_wire[pin_probe(k_free[i])]);
     } else return false;
     return true;
 }

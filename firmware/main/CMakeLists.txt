@@ -39,7 +39,7 @@ file(GLOB MAIN_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/src/*.c
 set(SHARED
   report.c
   core/crc32.c core/utf8.c core/stats.c core/adkey.c core/touchcal.c core/sdcheck.c
-  core/debounce.c core/results.c core/img_rle.c core/game.c core/gamekeys.c
+  core/debounce.c core/results.c core/img_rle.c core/game.c
   hal/spi_bus.c hal/lcd_ili9488.c hal/touch_xpt2046.c hal/sd_spi.c hal/persist.c
   hal/sysinfo.c hal/outputs.c hal/adc_sampler.c hal/boot_trace.c hal/usb_fix.c hal/fs_fatfs.cpp
   gfx/gfx.c gfx/font_unifont.c gfx/img_mascot_splash.c gfx/img_mascot_saver.c

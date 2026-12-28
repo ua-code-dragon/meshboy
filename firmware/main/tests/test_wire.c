@@ -1,6 +1,5 @@
-/* protobuf codec, SHA-256, Meshboy message format, settings, button detection */
+/* protobuf codec, SHA-256, Meshboy message format, settings */
 #include "../../crowpanel_diag/tests/testfw.h"
-#include "core/btnprobe.h"
 #include "core/mbproto.h"
 #include "core/pbuf.h"
 #include "core/settings.h"
@@ -137,40 +136,6 @@ static void settings_rules(void)
 }
 
 /* pin models: what a reading gives with the pull-up and the pull-down */
-typedef enum { W_OPEN, W_GND, W_VCC } wire_t;
-static bool feed(bprobe_t *b, int i, wire_t w, uint32_t *t, uint32_t ms)
-{
-    bool hit = false;
-    for (uint32_t e = *t + ms; *t < e; *t += 10) hit |= bp_feed(b, i, w != W_GND, w == W_VCC, *t);
-    return hit;
-}
-
-static void button_detection(void)
-{
-    static const uint8_t pins[3] = {2, 3, 19};
-    bprobe_t b;
-    uint32_t t = 1000;
-    bp_init(&b, pins, 3);
-    /* 0: bare button to GND; 1: module with pull-up resistor; 2: bare button to 3V3 */
-    static const wire_t idle[3] = {W_OPEN, W_VCC, W_OPEN}, down[3] = {W_GND, W_GND, W_VCC};
-    for (int i = 0; i < 3; i++) CHECK(!feed(&b, i, idle[i], &t, 200));
-    for (int i = 0; i < 3; i++) {
-        CHECK(!feed(&b, i, down[i], &t, 20)); /* bounce is ignored */
-        CHECK(!feed(&b, i, idle[i], &t, 100));
-        CHECK(feed(&b, i, down[i], &t, 200));
-        CHECK(b.p[i].down && b.p[i].presses == 1);
-        CHECK(!feed(&b, i, idle[i], &t, 200)); /* releasing is not a press */
-        CHECK(feed(&b, i, down[i], &t, 100) && b.p[i].presses == 2);
-        CHECK(!feed(&b, i, idle[i], &t, 100));
-    }
-    /* held while the device starts: learns the true resting state later */
-    bp_init(&b, pins, 1);
-    feed(&b, 0, W_GND, &t, 500);
-    CHECK(feed(&b, 0, W_OPEN, &t, BP_RELEARN_MS + 1000)); /* one false press, then */
-    CHECK(feed(&b, 0, W_GND, &t, 200));
-    CHECK(!feed(&b, 0, W_OPEN, &t, 200));
-}
-
 void suite_wire(void);
 void suite_wire(void)
 {
@@ -178,5 +143,4 @@ void suite_wire(void)
     RUN(sha_vectors);
     RUN(message_format);
     RUN(settings_rules);
-    RUN(button_detection);
 }

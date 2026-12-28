@@ -168,9 +168,12 @@ void kbd_open(const kbd_req_t *r)
     ui_goto(&page_kbd);
 }
 
+static keywatch_t s_watch;
+
 static void enter(void)
 {
     s_pressed = -1;
+    keys_sync(&s_watch);
     lcd_fill_screen(C_BG);
     page_kbd_header();
     draw_keyboard();
@@ -240,6 +243,7 @@ static void tick(uint64_t now)
 {
     (void)now;
     mb_status_tick();
+    if (keys_button(&s_watch, BTN_A)) on_func(F_OK);
 }
 
 const page_t page_kbd = {"text", enter, NULL, tick, touch};

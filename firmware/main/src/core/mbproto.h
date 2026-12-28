@@ -55,7 +55,7 @@ typedef enum {
     MBR_RESIGN, MBR_FINISHED, MBR_DRAW, MBR_TIMEOUT, MBR_DESYNC, MBR_NO_SESSION,
 } mbp_reason_t;
 
-enum { MBG_CHECKERS100 = 1 };  /* game ids; bit (id - 1) in the HELLO bitmap */
+enum { MBG_CHECKERS100 = 1, MBG_DOTS = 2 };  /* game ids; bit (id - 1) in the HELLO bitmap */
 
 typedef struct {
     uint8_t type, flags;

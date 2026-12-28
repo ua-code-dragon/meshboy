@@ -30,8 +30,8 @@ The developers were inspired by the features of two devices:
 | Chat | Text messages in Ukrainian and Latin script, typed on the touchscreen, with clear delivery status and a limited history |
 | Mesh radio | Messages travel over LoRa through [Meshtastic](https://meshtastic.org/) nodes. No Internet, phone, Wi-Fi or fixed infrastructure is needed, and other nodes can pass messages on |
 | Games on one device | Arcade games played with physical buttons |
-| Games together | Turn-based games over the radio. Candidates: Go (9×9 first), checkers and Battleship |
-| Shared challenges | Brick breaker where both players get the same level and compare scores. Fast real-time games do not suit LoRa |
+| Games together | Turn-based games over the radio. Checkers and Dots are made; Go (9×9 first) and Battleship are candidates |
+| Shared challenges | Brick breaker where both players get the same level and compare scores. The game for one player is made, its levels already depend only on a number that two devices could share; comparing scores is planned. Fast real-time games do not suit LoRa |
 | Storage | Optional microSD card for the chat archive and saved data |
 
 ## Principles
@@ -54,10 +54,10 @@ The developers were inspired by the features of two devices:
 | 4 | UART stress test of the display board: 10 000 blocks with checksums, zero errors | Passed inside the chip on one board, 2026-12-20. With a wire between the pins: to be done |
 | 5 | Meshtastic serial protocol (PROTO) through a separate USB-UART adapter | Client checked against the official protobufs, then with a real radio directly over the three wires |
 | 6 | Both boards joined by a three-wire cable: settings sync, chat, reconnection | [Main firmware](../firmware/main/README.md) works on two pairs: settings, chat, reconnection. Open points are in the [checklist](../firmware/main/docs/ACCEPTANCE.md) |
-| 7 | Game protocol: first simulated with lost, repeated and reordered messages, then over the radio | Done with checkers: simulated, then a whole game between two devices over the radio |
+| 7 | Game protocol: first simulated with lost, repeated and reordered messages, then over the radio | Done with checkers: simulated, then a whole game between two devices over the radio. Dots: simulated, then a whole game between two devices with `autoplay` |
 | 8 | Battery and power supply, tested with dummy loads before any board is connected | Planned |
 | 9 | Enclosure, antenna position, running time, long mixed-load test | Planned |
 
 There is no finished Meshboy device yet. The repository holds the stage 3
 diagnostic firmware (called **T01** in its documents) and the main firmware for
-stages 4 to 7 (**T02**).
+stages 4 to 7 (**T02**; the game Dots is **T03**, the brick breaker **T04**).

@@ -30,9 +30,12 @@ void unit_restart(int i)
     comm_init(&u->c, host_write, &h, ++s_seed * 7919u);
     comm_set_nick(&u->c, NICK[i]);
     memset(&u->ck, 0, sizeof(u->ck));
+    memset(&u->dt, 0, sizeof(u->dt));
     ckpair_rules(&u->rules, &u->ck);
+    dtpair_rules(&u->dt_rules, &u->dt);
     u->table[0] = &u->rules;
-    u->table[1] = NULL;
+    u->table[1] = &u->dt_rules;
+    u->table[2] = NULL;
     gp_init(&u->gp, &u->c, u->table, s_seed * 104729u);
     u->gp.on_event = on_event;
     u->gp.ev_ctx = u;

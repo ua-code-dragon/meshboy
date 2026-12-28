@@ -1,10 +1,11 @@
 #ifndef UNIT_H
 #define UNIT_H
-/* Two or three complete devices (communicator + paired session + checkers) on
- * a simulated radio channel, in simulated time. */
+/* Two or three complete devices (communicator + paired session + checkers and
+ * dots) on a simulated radio channel, in simulated time. */
 #include "../../crowpanel_diag/tests/testfw.h"
 #include "core/ckpair.h"
 #include "core/comm.h"
+#include "core/dtpair.h"
 #include "core/gpair.h"
 #include "core/settings.h"
 #include "fakeradio.h"
@@ -14,8 +15,9 @@ typedef struct {
     fradio_t radio;
     gpair_t gp;
     ckpair_t ck;
-    gp_rules_t rules;
-    const gp_rules_t *table[2];
+    dtpair_t dt;
+    gp_rules_t rules, dt_rules;
+    const gp_rules_t *table[3];
     int events[16];
     int chats;
 } unit_t;

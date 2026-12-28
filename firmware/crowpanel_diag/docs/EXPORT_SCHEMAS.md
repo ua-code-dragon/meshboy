@@ -74,7 +74,8 @@ validation confusion matrix, generated C configuration and session notes.
 `0x1FF000`, AD KEY ADC0 at `0x1FE000` (ADC1 at `0x1FD000`), SIGNAL RUN key map
 at `0x1FC000` (magic `GKM1`, version 1, payload 8 bytes: AD KEY state for
 UP, DOWN, FIRE, BOMB, PAUSE + 3 pad; an invalid map falls back to the default
-UP K2, DOWN K3, FIRE K4, BOMB K1, PAUSE K5). Header
+UP K2, DOWN K3, FIRE K4, BOMB K1, PAUSE K5). The main firmware does not use this
+key map: its settings are at `0x1FB000` and its game keys at `0x1FA000`. Header
 `{magic, version, size, seq, crc32}` + payload. Missing/corrupt/wrong-version
 records are reported and ignored (vendor default touch transform / AD KEY
 "NOT CALIBRATED"), never a boot failure. Written only after an explicit SAVE.

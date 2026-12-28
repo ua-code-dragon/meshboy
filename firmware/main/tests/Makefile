@@ -5,7 +5,7 @@ JOBS ?= $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 DIAG = ../../crowpanel_diag
 CFLAGS ?= -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
           -I../src -I$(DIAG)/src -I.
-SUITES = wire chat checkers link comm pair
+SUITES = wire keys chat checkers link comm pair dots bricks
 SRC = $(wildcard test_*.c) fakeradio.c unit.c $(wildcard ../src/core/*.c) $(DIAG)/src/core/utf8.c
 OBJ = $(addprefix obj/,$(notdir $(SRC:.c=.o)))
 VPATH = .:../src/core:$(DIAG)/src/core

@@ -200,6 +200,22 @@ static void scroll(int lines)
     if (s_scroll != old) draw_messages();
 }
 
+static void written(const char *text);
+
+static void write_open(void)
+{
+    static kbd_req_t r;
+    memset(&r, 0, sizeof(r));
+    r.title = s_to_label;
+    r.hint = TXT_CHAT_HINT;
+    r.ok = TXT_CHAT_SEND;
+    r.max_bytes = MBP_TEXT_MAX;
+    r.done = written;
+    snprintf(r.initial, sizeof(r.initial), "%s", s_draft);
+    s_writing = true;
+    kbd_open(&r);
+}
+
 static void tick(uint64_t now)
 {
     (void)now;
@@ -212,8 +228,12 @@ static void tick(uint64_t now)
         s_peers_gen = g_comm.peers.gen;
         draw_recipient();
     }
-    if (keys_pressed(&s_keys, GF_UP)) scroll(3);
-    if (keys_pressed(&s_keys, GF_DOWN)) scroll(-3);
+    if (keys_button(&s_keys, BTN_A)) { /* first: the key setup may give A to UP or DOWN */
+        write_open();
+        return;
+    }
+    if (keys_pressed(&s_keys, KF_UP)) scroll(3);
+    if (keys_pressed(&s_keys, KF_DOWN)) scroll(-3);
 }
 
 static void written(const char *text)
@@ -248,19 +268,7 @@ static void touch(const touch_ev_t *ev)
         return;
     }
     switch (ui_btn_event(k_btns, NBTN, ev)) {
-    case B_WRITE: {
-        static kbd_req_t r;
-        memset(&r, 0, sizeof(r));
-        r.title = s_to_label;
-        r.hint = TXT_CHAT_HINT;
-        r.ok = TXT_CHAT_SEND;
-        r.max_bytes = MBP_TEXT_MAX;
-        r.done = written;
-        snprintf(r.initial, sizeof(r.initial), "%s", s_draft);
-        s_writing = true;
-        kbd_open(&r);
-        return;
-    }
+    case B_WRITE: write_open(); return;
     case B_TO:
     case B_PEOPLE:
         people_open(TXT_CHAT_WHO_TO, TXT_PPL_EVERYONE, chosen);

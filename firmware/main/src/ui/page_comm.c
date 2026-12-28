@@ -260,12 +260,12 @@ static void row(int i)
 
 static bool save(void)
 {
-    uint8_t level = g_set.ai_level, colour = g_set.ai_colour, sound = g_set.sound, pin = g_set.btn_pin;
+    uint8_t level = g_set.ai_level, colour = g_set.ai_colour, sound = g_set.sound, dark = g_set.board_dark;
     g_set = s_e; /* the other pages own these four */
     g_set.ai_level = level;
     g_set.ai_colour = colour;
     g_set.sound = sound;
-    g_set.btn_pin = pin;
+    g_set.board_dark = dark;
     comm_set_nick(&g_comm, g_set.nick);
     persist_status_t st = mb_save_settings();
     s_editing = false;

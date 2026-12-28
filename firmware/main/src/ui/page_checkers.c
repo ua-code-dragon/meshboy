@@ -1,24 +1,25 @@
 /*
  * 100-cell checkers: the board for a game with the program (solo) and with a
  * friend over the radio (pair). Touch: tap a piece, then its destination; a
- * long capture may be tapped square by square. AD keys: UP and DOWN choose,
- * FIRE confirms, BOMB goes back (the keys of SIGNAL RUN).
+ * long capture may be tapped square by square. Keys (core/keymap.h): LEFT, UP,
+ * DOWN, RIGHT move between the pieces that can move, then between their
+ * targets; ENTER or FIRE chooses and moves; BOMB drops the piece, or goes back.
  */
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include "board.h"
 #include "core/ckai.h"
+#include "core/nav.h"
 #include "hal/worker.h"
 #include "lang/mb_lang.h"
 #include "mb.h"
 #include "pico/stdlib.h"
+#include "ui/gpanel.h"
 
 #define CELL 28
 #define BX 4
 #define BY 35
-#define PX 292                     /* side panel */
-#define PW (LCD_W - PX - 2)
 
 static bool s_pair;                /* which of the two games is shown */
 
@@ -99,7 +100,6 @@ static int s_cursor = -1;          /* key control: square under the cursor */
 static keywatch_t s_keys;
 static uint8_t s_cellbuf[CELL * CELL * 3];
 static uint8_t s_drawn[CK_SQ];     /* what each dark square shows */
-static bool s_ask_leave;
 
 static const ck_game_t *game(void) { return s_pair ? &g_ck.g : &s_solo.g; }
 static uint8_t my_colour(void) { return s_pair ? g_ck.my_colour : s_solo.me; }
@@ -143,30 +143,43 @@ static int square_at(int x, int y)
 /* bits of s_drawn */
 enum { D_PIECE = 7, D_LAST = 8, D_CAN = 16, D_SEL = 32, D_TARGET = 64, D_CURSOR = 128 };
 
+/* Light: black and white cells. Dark: the green of the other screens. */
+typedef struct {
+    uint16_t empty;                /* the cells nobody plays on */
+    uint8_t cell[3], last[3];      /* a playing cell, one of the last move */
+    uint8_t wfill[3], wring[3], bfill[3], bring[3]; /* pieces */
+    uint8_t can[3], sel[3], cursor[3]; /* frames; cursor also marks the targets */
+} look_t;
+static const look_t k_look[2] = {
+    {RGB565(0xFF, 0xFF, 0xFF), {0x00, 0x00, 0x00}, {0x18, 0x40, 0x78},
+     {0xFF, 0xFF, 0xFF}, {0x90, 0x90, 0x90}, {0x38, 0x38, 0x38}, {0xD0, 0xD0, 0xD0},
+     {0x00, 0xD0, 0x48}, {0xFF, 0x90, 0x00}, {0x20, 0xB0, 0xFF}},
+    {RGB565(0x70, 0x90, 0x78), {0x08, 0x30, 0x14}, {0x10, 0x50, 0x28},
+     {0xF0, 0xF8, 0xE8}, {0x80, 0x90, 0x80}, {0x10, 0x10, 0x10}, {0xFF, 0xB0, 0x00},
+     {0x33, 0xFF, 0x66}, {0xFF, 0xFF, 0xFF}, {0x40, 0xE0, 0xFF}},
+};
+static const look_t *look(void) { return &k_look[g_set.board_dark != 0]; }
+
 static void draw_cell(int sq, uint8_t what)
 {
-    static const uint8_t k_dark[3] = {0x08, 0x30, 0x14}, k_last[3] = {0x10, 0x50, 0x28};
-    static const uint8_t k_wfill[3] = {0xF0, 0xF8, 0xE8}, k_wring[3] = {0x80, 0x90, 0x80};
-    static const uint8_t k_bfill[3] = {0x10, 0x10, 0x10}, k_bring[3] = {0xFF, 0xB0, 0x00};
-    static const uint8_t k_can[3] = {0x33, 0xFF, 0x66}, k_sel[3] = {0xFF, 0xFF, 0xFF},
-                         k_tgt[3] = {0x40, 0xE0, 0xFF};
+    const look_t *l = look();
     int x0, y0;
     cell_xy(sq, &x0, &y0);
     int p = what & D_PIECE;
     bool white = p == CK_WM || p == CK_WK, king = p >= CK_WK;
-    const uint8_t *frame = (what & D_SEL) ? k_sel : (what & D_CURSOR) ? k_tgt : (what & D_CAN) ? k_can : NULL;
+    const uint8_t *frame = (what & D_CURSOR) ? l->cursor : (what & D_SEL) ? l->sel : (what & D_CAN) ? l->can : NULL;
     uint8_t *o = s_cellbuf;
     for (int y = 0; y < CELL; y++)
         for (int x = 0; x < CELL; x++, o += 3) {
-            const uint8_t *c = (what & D_LAST) ? k_last : k_dark;
+            const uint8_t *c = (what & D_LAST) ? l->last : l->cell;
             /* doubled coordinates: the centre lies between two pixels */
             int dx = 2 * x - (CELL - 1), dy = 2 * y - (CELL - 1), d2 = dx * dx + dy * dy;
             if (p && d2 <= 22 * 22) {
-                c = d2 > 18 * 18 ? (white ? k_wring : k_bring) : (white ? k_wfill : k_bfill);
-                if (king && d2 <= 11 * 11) c = white ? k_bfill : k_bring;
-                if (king && d2 <= 6 * 6) c = white ? k_wfill : k_bfill;
+                c = d2 > 18 * 18 ? (white ? l->wring : l->bring) : (white ? l->wfill : l->bfill);
+                if (king && d2 <= 11 * 11) c = white ? l->bfill : l->bring;
+                if (king && d2 <= 6 * 6) c = white ? l->wfill : l->bfill;
             } else if (!p && (what & D_TARGET) && d2 <= 9 * 9) {
-                c = k_tgt;
+                c = l->cursor;
             }
             int e = x < y ? x : y, f = CELL - 1 - (x > y ? x : y);
             if (frame && (e < 2 || f < 2)) c = frame;
@@ -217,46 +230,13 @@ static void draw_board(bool all)
 }
 
 /* ------------------------------------------------------------- side panel */
-enum { B_NEW = 1, B_LEVEL, B_COLOUR, B_SYNC, B_LEAVE, B_LEAVE_YES, B_LEAVE_NO, B_WHITE, B_BLACK, B_CANCEL,
-       B_AGAIN, B_CLOSE };
-static ui_btn_t s_btns[4];
-static int s_nb;
-
-static void btn(int id, const char *label, int slot) /* slots from the bottom */
-{
-    s_btns[s_nb++] = (ui_btn_t){{PX, (int16_t)(LCD_H - 6 - 40 * (slot + 1)), PW, 36}, label, id};
-}
-
-static int s_py;
-static void line(uint16_t c, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-static void line(uint16_t c, const char *fmt, ...)
-{
-    static char t[192]; /* UTF-8 */
-    uint16_t at[3];
-    va_list ap;
-    va_start(ap, fmt);
-    vsnprintf(t, sizeof(t), fmt, ap);
-    va_end(ap);
-    int n = text_wrap(t, PW / 8, mb_cell_w, at, 3);
-    for (int i = 0; i < n; i++, s_py += 17) {
-        static char part[96];
-        size_t b = i + 1 < n ? at[i + 1] : strlen(t);
-        snprintf(part, sizeof(part), "%.*s", (int)(b - at[i]), t + at[i]);
-        gfx_text(PX, s_py, part, c, C_BG, 1, PW);
-    }
-    s_py += 3;
-}
+enum { B_NEW = GPB_GAME, B_LEVEL, B_COLOUR };
+#define line gpanel_line
+#define btn gpanel_btn
 
 static const char *you_play(int c) { return c == CK_WHITE ? TXT_CK_YOU_WHITE : TXT_CK_YOU_BLACK; }
 
-/* Screen texts; the USB console keeps ckai_level_name() and ck_result_name() */
-static const char *level_text(int level)
-{
-    static const char *const k[] = {TXT_CK_LEVEL_EASY, TXT_CK_LEVEL_MEDIUM, TXT_CK_LEVEL_HARD};
-    _Static_assert(sizeof(k) / sizeof(k[0]) == CKAI_LEVELS, "a label for every level");
-    return level >= 0 && level < CKAI_LEVELS ? k[level] : "?";
-}
-
+/* Screen texts; the USB console keeps ck_result_name() */
 static const char *draw_text(ck_result_t r)
 {
     switch (r) {
@@ -265,24 +245,6 @@ static const char *draw_text(ck_result_t r)
     case CK_DRAW_16: return TXT_CK_DRAW_16;
     case CK_DRAW_5: return TXT_CK_DRAW_5;
     default: return TXT_CK_DRAW;
-    }
-}
-
-const char *mb_reason_text(uint8_t reason)
-{
-    switch (reason) {
-    case MBR_DECLINED: return TXT_CK_R_DECLINED;
-    case MBR_BUSY: return TXT_CK_R_BUSY;
-    case MBR_TAKEN: return TXT_CK_R_TAKEN;
-    case MBR_UNSUPPORTED: return TXT_CK_R_UNSUPPORTED;
-    case MBR_CANCELLED: return TXT_CK_R_CANCELLED;
-    case MBR_RESIGN: return TXT_CK_R_RESIGN;
-    case MBR_FINISHED: return TXT_CK_R_FINISHED;
-    case MBR_DRAW: return TXT_CK_R_DRAW;
-    case MBR_TIMEOUT: return TXT_CK_R_TIMEOUT;
-    case MBR_DESYNC: return TXT_CK_R_DESYNC;
-    case MBR_NO_SESSION: return TXT_CK_R_NO_SESSION;
-    default: return TXT_CK_R_CLOSED;
     }
 }
 
@@ -307,86 +269,40 @@ static void result_line(void)
     else line(C_RED, "%s", TXT_CK_YOU_LOSE);
 }
 
+static const char *turn_text(void)
+{
+    return s_legal.n && s_legal.m[0].cap ? TXT_CK_MUST_CAPTURE : TXT_CK_YOUR_TURN;
+}
+
 static void panel_solo(void)
 {
     line(C_FG, "%s", TXT_CK_WITH_PROGRAM);
     line(C_DIM, "%s", you_play(s_solo.me));
     if (s_solo.g.result != CK_ONGOING) result_line();
-    else if (s_solo.g.b.side == s_solo.me)
-        line(C_ACCENT, "%s", s_legal.n && s_legal.m[0].cap ? TXT_CK_MUST_CAPTURE : TXT_CK_YOUR_TURN);
+    else if (s_solo.g.b.side == s_solo.me) line(C_ACCENT, "%s", turn_text());
     else line(C_FG, "%s", TXT_CK_THINKING);
     counts();
-    btn(B_LEVEL, level_text(g_set.ai_level), 2);
+    btn(B_LEVEL, gpanel_level(g_set.ai_level), 2);
     btn(B_COLOUR, g_set.ai_colour == CK_WHITE ? TXT_CK_PLAY_WHITE : TXT_CK_PLAY_BLACK, 1);
     btn(B_NEW, TXT_CK_NEW_GAME, 0);
 }
 
 static void panel_pair(void)
 {
-    if (g_pair.peer == MTC_BROADCAST) {
-        line(C_FG, "%s", TXT_CK_WITH_ALL);
-    } else {
-        char n[40];
-        roster_label(&g_comm.peers, g_pair.peer, n, sizeof(n));
-        line(C_FG, TXT_CK_WITH, n);
-    }
-    switch (g_pair.st) {
-    case GP_INVITING:
-        line(C_ACCENT, "%s", TXT_CK_INVITED);
-        btn(B_CANCEL, TXT_CK_CANCEL, 0);
-        break;
-    case GP_SEATING:
-        line(C_ACCENT, "%s", TXT_CK_SEATING);
-        btn(B_CANCEL, TXT_CK_CANCEL, 0);
-        break;
-    case GP_CHOOSING:
-        line(C_ACCENT, "%s", TXT_CK_CHOOSE);
-        btn(B_WHITE, TXT_CK_WHITE, 2);
-        btn(B_BLACK, TXT_CK_BLACK, 1);
-        btn(B_CANCEL, TXT_CK_CANCEL, 0);
-        break;
-    case GP_WAIT_START:
-        line(C_ACCENT, "%s", TXT_CK_ACCEPTED);
-        btn(B_CANCEL, TXT_CK_CANCEL, 0);
-        break;
-    case GP_PLAYING:
-        line(C_DIM, "%s", you_play(g_ck.my_colour));
-        if (g_pair.stalled) line(C_RED, "%s", TXT_CK_NO_ANSWER);
-        else if (g_pair.move_open) line(C_FG, "%s", g_pair.retries ? TXT_CK_SENDING_AGAIN : TXT_CK_SENDING);
-        else if (game()->b.side == g_ck.my_colour)
-            line(C_ACCENT, "%s", s_legal.n && s_legal.m[0].cap ? TXT_CK_MUST_CAPTURE : TXT_CK_YOUR_TURN);
-        else line(C_FG, "%s", TXT_CK_WAITING);
-        counts();
-        if (s_ask_leave) {
-            line(C_ORANGE, "%s", TXT_CK_ASK_GIVE_UP);
-            btn(B_LEAVE_YES, TXT_CK_YES_GIVE_UP, 1);
-            btn(B_LEAVE_NO, TXT_CK_NO_PLAY_ON, 0);
-        } else {
-            btn(B_SYNC, TXT_CK_SYNC, 1);
-            btn(B_LEAVE, TXT_CK_GIVE_UP, 0);
-        }
-        break;
-    default:
-        if (g_pair.reason == MBR_FINISHED) result_line();
-        else if (g_pair.reason == MBR_RESIGN && g_pair.by_peer) line(C_GREEN, "%s", TXT_CK_WIN_GAVE_UP);
-        else if (g_pair.reason == MBR_RESIGN) line(C_RED, "%s", TXT_CK_GAVE_UP);
-        else line(C_ORANGE, TXT_CK_GAME_OVER, mb_reason_text(g_pair.reason));
-        if (have_board()) counts();
-        if (g_pair.peer != MTC_BROADCAST && g_pair.peer) btn(B_AGAIN, TXT_CK_PLAY_AGAIN, 1);
-        btn(B_CLOSE, TXT_CK_CLOSE, 0);
-        break;
-    }
+    const gpanel_pair_t p = {
+        .game = MBG_CHECKERS100, .colour = {TXT_CK_WHITE, TXT_CK_BLACK}, .you_play = you_play(g_ck.my_colour),
+        .my_turn = game()->b.side == g_ck.my_colour, .turn = turn_text(), .board = have_board(),
+        .info = counts, .result = result_line,
+    };
+    gpanel_pair(&p);
 }
 
 static void draw_panel(void)
 {
-    lcd_fill_rect(PX, BY, PW, LCD_H - BY, C_BG);
-    s_py = BY;
-    s_nb = 0;
-    ui_btn_reset();
+    gpanel_begin();
     if (s_pair) panel_pair();
     else panel_solo();
-    ui_draw_btns(s_btns, s_nb);
+    gpanel_end();
 }
 
 static void draw_empty_board(void)
@@ -394,7 +310,7 @@ static void draw_empty_board(void)
     for (int r = 0; r < 10; r++)
         for (int c = 0; c < 10; c++)
             if (((r + c) & 1) == 0)
-                lcd_fill_rect(BX + c * CELL, BY + r * CELL, CELL, CELL, RGB565(0x70, 0x90, 0x78));
+                lcd_fill_rect(BX + c * CELL, BY + r * CELL, CELL, CELL, look()->empty);
     gfx_rect(BX - 1, BY - 1, 10 * CELL + 2, 10 * CELL + 2, C_DIM);
 }
 
@@ -406,7 +322,7 @@ static void refresh(bool all)
     if (show) ck_moves(&game()->b, &s_legal);
     else s_legal.n = 0;
     if (all || show != s_board_shown) {
-        lcd_fill_rect(0, BY - 1, PX - 2, LCD_H - BY + 1, C_BG);
+        lcd_fill_rect(0, BY - 1, GPANEL_X - 2, LCD_H - BY + 1, C_BG);
         draw_empty_board();
         s_board_shown = show;
         all = true;
@@ -426,7 +342,7 @@ static void deselect(void)
 
 void page_checkers_header(void)
 {
-    mb_header(TXT_CK_NAME);
+    gpanel_header(TXT_CK_NAME);
 }
 
 static void enter(void)
@@ -434,7 +350,7 @@ static void enter(void)
     if (!s_pair && !s_solo.on) solo_new();
     deselect();
     s_cursor = -1;
-    s_ask_leave = false;
+    gpanel_reset();
     keys_sync(&s_keys);
     lcd_fill_screen(C_BG);
     page_checkers_header();
@@ -510,22 +426,52 @@ static void choose(int sq)
     }
 }
 
-/* Keys: step through the squares that make sense now */
-static void cursor_step(int dir)
+static unsigned add_square(uint8_t opt[CK_SQ], unsigned n, int sq)
 {
-    uint8_t opt[CK_MAX_MOVES];
-    int n = 0, at = -1;
+    for (unsigned i = 0; i < n; i++)
+        if (opt[i] == sq) return n;
+    if (n >= CK_SQ) return n;
+    opt[n] = (uint8_t)sq;
+    return n + 1;
+}
+
+/* Two captures may end on the same square, or where the piece started: then
+ * the way has to be chosen square by square */
+static bool needs_steps(const ck_move_t *m)
+{
+    int ends = 0;
+    for (int i = 0; i < s_legal.n; i++) ends += fits(&s_legal.m[i]) && ck_end(&s_legal.m[i]) == ck_end(m);
+    return ends > 1 || (s_npath == 0 && ck_end(m) == s_sel);
+}
+
+/* Keys: the squares that make sense now. First the targets, last the chosen
+ * piece itself: ENTER on it drops it. */
+static int options(uint8_t opt[CK_SQ])
+{
+    unsigned n = 0;
     for (int i = 0; i < s_legal.n; i++) {
         const ck_move_t *m = &s_legal.m[i];
-        int sq = s_sel < 0 ? m->path[0] : fits(m) ? ck_end(m) : -1;
-        bool dup = sq < 0;
-        for (int k = 0; k < n; k++) dup |= opt[k] == sq;
-        if (!dup) opt[n++] = (uint8_t)sq;
+        if (s_sel < 0) n = add_square(opt, n, m->path[0]);
+        else if (fits(m)) n = add_square(opt, n, needs_steps(m) && s_npath + 1 < m->n ? m->path[s_npath + 1] : ck_end(m));
     }
+    if (n && s_sel >= 0) n = add_square(opt, n, s_sel);
+    return (int)n;
+}
+
+static void cursor_move(int dx, int dy)
+{
+    uint8_t opt[CK_SQ];
+    nav_pt_t at[CK_SQ];
+    int n = options(opt), cur = -1;
     if (!n) return;
-    for (int k = 0; k < n; k++)
-        if (opt[k] == s_cursor) at = k;
-    s_cursor = opt[at < 0 ? 0 : (at + dir + n) % n];
+    for (int i = 0; i < n; i++) {
+        int x, y;
+        cell_xy(opt[i], &x, &y);
+        at[i] = (nav_pt_t){(int16_t)x, (int16_t)y};
+        if (opt[i] == s_cursor) cur = i;
+    }
+    /* a piece was just chosen: start at a target, not at the piece */
+    s_cursor = cur < 0 && s_sel >= 0 ? opt[0] : opt[nav_move(at, n, cur, dx, dy)];
     draw_board(false);
 }
 
@@ -537,17 +483,28 @@ static void tick(uint64_t now)
         if (!can_move()) { deselect(); s_cursor = -1; }
         refresh(false);
     }
-    bool up = keys_pressed(&s_keys, GF_UP), down = keys_pressed(&s_keys, GF_DOWN),
-         fire = keys_pressed(&s_keys, GF_FIRE), bomb = keys_pressed(&s_keys, GF_BOMB);
-    if (!can_move()) return;
-    if (up || down) cursor_step(up ? -1 : 1);
-    if (fire && s_cursor >= 0) {
-        int sq = s_cursor;
-        s_cursor = -1;
-        choose(sq);
-        if (s_sel >= 0) cursor_step(1);
+    bool left = keys_pressed(&s_keys, KF_LEFT), right = keys_pressed(&s_keys, KF_RIGHT),
+         up = keys_pressed(&s_keys, KF_UP), down = keys_pressed(&s_keys, KF_DOWN),
+         enter = keys_pressed(&s_keys, KF_ENTER), fire = keys_pressed(&s_keys, KF_FIRE),
+         back = keys_pressed(&s_keys, KF_BOMB);
+    if (back && s_sel < 0 && s_cursor < 0) { /* nothing to undo */
+        ui_goto(&page_games);
+        return;
     }
-    if (bomb && (s_sel >= 0 || s_cursor >= 0)) {
+    if (!can_move()) return;
+    if (left || right || up || down) cursor_move(right - left, down - up);
+    if (enter || fire) {
+        int sq = s_cursor, sel = s_sel;
+        s_cursor = -1;
+        if (sq >= 0) choose(sq);
+        if (sq < 0 || s_sel >= 0) {
+            cursor_move(0, 0); /* shows where the keys are */
+        } else if (sq == sel && can_move()) { /* the piece was dropped: stay on it */
+            s_cursor = sq;
+            draw_board(false);
+        }
+    }
+    if (back) {
         deselect();
         s_cursor = -1;
         draw_board(false);
@@ -560,8 +517,9 @@ static void touch(const touch_ev_t *ev)
         ui_goto(&page_games); /* both games stay as they are */
         return;
     }
-    uint32_t ms = mb_ms();
-    switch (ui_btn_event(s_btns, s_nb, ev)) {
+    int id = gpanel_event(ev);
+    switch (id) {
+    case -1: break;
     case B_NEW: solo_new(); deselect(); refresh(true); return;
     case B_LEVEL:
         g_set.ai_level = (uint8_t)((g_set.ai_level + 1) % CKAI_LEVELS);
@@ -573,21 +531,13 @@ static void touch(const touch_ev_t *ev)
         if (s_solo.g.ply == 0) { solo_new(); refresh(true); }
         else { draw_panel(); toast(C_FG, "%s", TXT_CK_NEXT_GAME); }
         return;
-    case B_SYNC: gp_sync(&g_pair); toast(C_FG, "%s", TXT_CK_ASKING); return;
-    case B_LEAVE: s_ask_leave = true; draw_panel(); return;
-    case B_LEAVE_NO: s_ask_leave = false; draw_panel(); return;
-    case B_LEAVE_YES: s_ask_leave = false; gp_leave(&g_pair, MBR_RESIGN, ms); return;
-    case B_WHITE: gp_start(&g_pair, CK_WHITE, ms); refresh(true); return;
-    case B_BLACK: gp_start(&g_pair, CK_BLACK, ms); refresh(true); return;
-    case B_CANCEL: gp_leave(&g_pair, MBR_CANCELLED, ms); gp_leave(&g_pair, 0, ms); ui_goto(&page_games); return;
-    case B_CLOSE: gp_leave(&g_pair, 0, ms); ui_goto(&page_games); return;
-    case B_AGAIN: {
-        uint32_t peer = g_pair.peer;
-        gp_leave(&g_pair, 0, ms);
-        if (!gp_invite(&g_pair, peer, MBG_CHECKERS100, ms)) toast(C_ORANGE, "%s", TXT_CK_INVITE_FAILED);
-        refresh(true);
+    default:
+        switch (gpanel_pair_touch(id, MBG_CHECKERS100)) {
+        case GPA_PANEL: draw_panel(); break;
+        case GPA_ALL: refresh(true); break;
+        default: break;
+        }
         return;
-    }
     }
     if (ev->type == TE_DOWN) {
         int sq = square_at(ev->x, ev->y);

@@ -4,7 +4,6 @@
 #include "board.h"
 #include "core/results.h"
 #include "hal/link_uart.h"
-#include "hal/mode_button.h"
 #include "lang/mb_lang.h"
 #include "mb.h"
 #include "ui/app.h"
@@ -26,7 +25,7 @@ static const struct {
     {TXT_MENU_TOUCH, &page_touch, {T_TOUCH_CAL, T_TOUCH_VERIFY, T_TOUCH_TRACE, -1}},
     {TXT_MENU_KEYBOARD, &page_keyboard, {T_KEYBOARD, -1, -1, -1}},
     {TXT_MENU_SD, &page_sd, {T_SD, -1, -1, -1}},
-    {TXT_MBM_BUTTON, &page_buttons, {-1, -1, -1, -1}},
+    {TXT_MBM_BUTTON, &page_buttons, {T_DIGITAL_BTN, -1, -1, -1}},
     {TXT_MENU_ADKEY, &page_adkey, {T_ADKEY_CAL, T_ADKEY_VALID, T_ADKEY_INTERF, T_ADKEY_REPEAT}},
     {TXT_MENU_SOAK, &page_soak, {T_SOAK, -1, -1, -1}},
     {TXT_MENU_RESULTS, &page_results, {-1, -1, -1, -1}},
@@ -41,13 +40,6 @@ static void summary(int i, char *out, size_t cap, uint16_t *c)
 {
     const page_t *p = k_items[i].page;
     *c = C_DIM;
-    if (p == &page_buttons) {
-        if (g_set.btn_pin != MBS_BTN_AUTO) snprintf(out, cap, "GP%u", g_set.btn_pin);
-        else if (mbtn_last_pin() >= 0) snprintf(out, cap, TXT_MBM_BTN_FOUND, mbtn_last_pin());
-        else snprintf(out, cap, "%s", TXT_MBM_BTN_UNKNOWN);
-        if (g_set.btn_pin == MBS_BTN_AUTO) *c = C_ACCENT;
-        return;
-    }
     if (p == &page_comm) {
         snprintf(out, cap, "%s", g_set.nick_set ? g_set.nick : TXT_MBM_NICK_UNSET);
         if (!g_set.nick_set) *c = C_ACCENT;

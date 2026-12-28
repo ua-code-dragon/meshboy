@@ -6,24 +6,29 @@
  */
 #include <stdbool.h>
 #include <stdint.h>
+#include "core/bricks.h"
 #include "core/ckpair.h"
 #include "core/comm.h"
+#include "core/dtpair.h"
 #include "core/gpair.h"
 #include "core/settings.h"
 #include "hal/persist.h"
 #include "ui/ui.h"
 
 #define PERSIST_SLOT_MESHBOY ((persist_slot_t)4) /* flash 0x1FB000, next to the diag records */
+#define PERSIST_SLOT_KEYS ((persist_slot_t)5)    /* flash 0x1FA000: keys of the games */
 
 extern comm_t g_comm;
 extern gpair_t g_pair;
-extern ckpair_t g_ck;          /* board of the paired game */
+extern ckpair_t g_ck;          /* board of a paired game of checkers */
+extern dtpair_t g_dt;          /* board of a paired game of dots */
 extern mb_settings_t g_set;
 
 uint32_t mb_ms(void);
 void mb_init(void);            /* settings, link, services; before the first page */
 void mb_service(uint64_t now); /* every main loop, whatever is on the screen */
 persist_status_t mb_save_settings(void);
+persist_status_t mb_save_board(void);    /* only g_set.board_dark; the other settings wait for SAVE */
 bool mb_settings_saved(void);  /* a valid record exists in flash */
 
 /* --------------------------------------------------------------- modes */
@@ -45,19 +50,33 @@ void toast(uint16_t color, const char *fmt, ...) __attribute__((format(printf, 2
 bool toast_active(void);
 void beep(uint32_t hz, uint32_t ms);       /* silent when sound is off */
 int mb_cell_w(uint32_t cp);                /* width of a character in 8-pixel columns */
-/* Why a game ended, in the language of the screen (page_checkers.c). The USB
+/* Why a game ended, in the language of the screen (gpanel.c). The USB
  * console keeps mbp_reason_name(). */
 const char *mb_reason_text(uint8_t reason);
 
-/* AD KEY helper: true once per press of the key that has this game function */
-#include "core/gamekeys.h"
-typedef struct { uint32_t n[6]; } keywatch_t;
+/* Keys for a page: true once per press. keys_pressed() is the key or button
+ * that has this function in the games (core/keymap.h), keys_input() one input,
+ * keys_button() a button. keys_sync() in enter() forgets the presses made
+ * before. */
+#include "core/keymap.h"
+#include "hal/buttons.h"
+typedef struct { uint32_t n[KI_AD_LAST + 1], b[BTN_COUNT]; } keywatch_t;
 void keys_sync(keywatch_t *k);
-bool keys_pressed(keywatch_t *k, gk_func_t f);
+bool keys_input(keywatch_t *k, int in);
+bool keys_pressed(keywatch_t *k, key_func_t f);
+bool keys_button(keywatch_t *k, btn_id_t b);
+bool keys_held(key_func_t f);
+const keymap_t *keys_map(void);
+bool keys_map_saved(void);                 /* the map comes from flash */
+persist_status_t keys_map_save(const keymap_t *m); /* also takes effect */
+const char *keys_label(int in);            /* "K1", or the label from the calibration; "A" */
+const char *keys_func_text(int f);         /* in the language of the screen */
+void keys_simulate(int in);                /* one press, for tests over USB */
+void keys_open(void);                      /* the key setup; it returns to this page */
 
 /* --------------------------------------------------------------- pages */
 extern const page_t page_comm, page_link, page_wiring, page_chat, page_people, page_games,
-    page_checkers, page_kbd;
+    page_checkers, page_dots, page_bricks, page_kbd, page_keys;
 
 /* Text entry. done() gets NULL when the user went back. */
 typedef struct {
@@ -81,6 +100,16 @@ void checkers_open_pair(void);
 bool checkers_solo_running(void);
 void checkers_solo_service(void);
 void checkers_solo_info(void);     /* prints state and search figures */
+void dots_open_solo(void);
+void dots_open_pair(void);
+bool dots_solo_running(void);
+void dots_solo_service(void);      /* the program moves on core 0 */
+void dots_info(void);
+br_t *bricks_state(void);
+bool bricks_running(void);         /* a game was left with MODE and waits */
+void bricks_info(void);
+void games_open_pair(void);        /* the page of the paired game */
+void games_resume(void);           /* GAMES mode: the game that is going on, or the list */
 
 /* Header of each page, redrawn when a notice ends */
 void page_menu_header(void);
@@ -89,8 +118,11 @@ void page_chat_header(void);
 void page_people_header(void);
 void page_games_header(void);
 void page_checkers_header(void);
+void page_dots_header(void);
+void page_bricks_header(void);
 void page_game_header(void);
 void page_kbd_header(void);
+void page_keys_header(void);
 
 /* Bench test over USB: both devices play random legal moves */
 extern bool g_autoplay;

@@ -29,8 +29,8 @@ matrix before relying on this table.
 | GP3 | GP3/I2C1_SCL | J2.4 only | **untouched** (candidate) | SCH |
 | GP4 | GP4/UART1_TX | J1.2 (HY2.0-4P), J2.5 | **untouched** — reserved for ThinkNode link | SCH |
 | GP5 | GP5/UART1_RX | J1.1, J2.6 | **untouched** — reserved | SCH |
-| GP6 | GP6*I2C1_SDA | J2.7 only | **untouched** (candidate) | SCH |
-| GP7 | GP7*I2C1_SCL | J2.8 only | **untouched** (candidate) | SCH |
+| GP6 | GP6*I2C1_SDA | J2.7 only | **untouched** (main firmware: button A) | SCH |
+| GP7 | GP7*I2C1_SCL | J2.8 only | **untouched** (main firmware: button B) | SCH |
 | GP8 | GP8/LCD_DC | LCD RS (D/C) | LCD D/C output | SCH, VEN `TFT_DC 8` |
 | GP9 | GP9/LCD_CS | LCD CS | LCD chip select (high at boot) | SCH, VEN `TFT_CS 9` |
 | GP10 | SPI_CLK | LCD WR(SCL), XPT2046 DCLK, SD SCLK; R25 1K pull-up | SPI1 SCK (shared) | SCH, VEN |
@@ -42,7 +42,7 @@ matrix before relying on this table.
 | GP16 | GP16/TP_CS | XPT2046 CS | touch chip select | SCH, VEN `TOUCH_CS 16` |
 | GP17 | GP17/TP_IRQ | XPT2046 PENIRQ, R105 10K pull-up | input (PENIRQ level shown on raw page) | SCH |
 | GP18 | GP18/LCD_BL_PWM | Q1 gate (R8 10K/NC); Q1 drain → R9 0R → LCD LED-K; LED-A ← R27 3R ← 3V3 | backlight PWM 25 kHz (100 % = constant high, as vendor) | SCH, FW `digitalWrite(18, HIGH)` |
-| GP19 | GP19* | J2.9 only | **untouched** (candidate) | SCH |
+| GP19 | GP19* | J2.9 only | **untouched** (main firmware: button MODE) | SCH |
 | GP20 | GP20/I2C0_SDA | J6.2 (HY2.0-4P), J2.10, R3 4.7K pull-up | untouched | SCH |
 | GP21 | GP21/I2C0_SCL | J6.1, J2.11, R26 4.7K pull-up | untouched | SCH |
 | GP22 | GP22/SD_CS | SD CS, R36 10K pull-up | SD chip select (high at boot) | SCH, FW `_CS = 22` |

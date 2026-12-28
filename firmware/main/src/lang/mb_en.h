@@ -114,31 +114,31 @@
 #define TXT_WIRE_REST3 "they would take its messages." /* max 59 */
 
 /* ------------------------------------------------- ui/page_button.c */
-#define TXT_MBTN_TITLE "6 MODE BUTTON" /* max 20 */
+#define TXT_MBTN_TITLE "6 BUTTONS" /* max 20 */
 /* from x=8 to the edge: 59 columns */
-#define TXT_MBTN_ABOUT "It switches between CONFIG, CHAT and GAMES." /* max 59 */
-#define TXT_MBTN_LEGEND "open: nothing pressed. GND, 3V3: connected to it." /* max 59 */
-#define TXT_MBTN_ONLY_J2 "Only pins that lead to header J2 are read. None is driven." /* max 59 */
-/* text scale 2, 464 px: 29 columns of 16 px */
-#define TXT_MBTN_ON "Button on GP%d" /* max 27 */
-#define TXT_MBTN_PRESS "Press the button now" /* max 29 */
-/* pin list, 228 px: 28 columns with the number, the state padded to the
- * widest state + 1 (TXT_MBTN_CLS_OPEN) and up to 3 digits */
-#define TXT_MBTN_PIN "GP%-2u now %s presses %lu"
+#define TXT_MBTN_ABOUT "Each button connects its J2 contact to GND. Press them all." /* max 59 */
+/* name of the third button, scale 2, 96 px; the others are A and B */
+#define TXT_MBTN_MODE "MODE" /* max 5 */
+/* 188 px: 23 columns; two numbers of up to 2 digits */
+#define TXT_MBTN_PIN "GP%u, J2 contact %u" /* max 19 */
+/* after the function in the games, TXT_GAME_F_* or TXT_KEYS_F_*, and a comma */
+#define TXT_MBTN_USE_A "OK" /* max 12 */
+#define TXT_MBTN_USE_B "back" /* max 12 */
+#define TXT_MBTN_USE_MODE "CONFIG - CHAT - GAMES" /* max 23 */
+/* 168 px: 21 columns */
+#define TXT_MBTN_DOWN "PRESSED" /* max 21 */
+#define TXT_MBTN_UP "released" /* max 21 */
+#define TXT_MBTN_PRESSES "presses: %lu" /* max 15 */
+/* 464 px: 58 columns */
+#define TXT_MBTN_HELP "No reaction? Check the contact and the wire to GND." /* max 58 */
+#define TXT_MBTN_STRAY "GP%d is at GND: a button on the wrong contact?" /* max 56 */
+#define TXT_MBTN_FIRST "Press every button first." /* max 58 */
+#define TXT_MBTN_PASSED "Noted in 9 RESULTS/EXPORT." /* max 58 */
 /* buttons 232 px */
-#define TXT_MBTN_SAVE "SAVE" /* max 28 */
-#define TXT_MBTN_SAVE_PIN "SAVE GP%d" /* max 26 */
-#define TXT_MBTN_SAVED_PIN "GP%d IS SAVED" /* max 26 */
-#define TXT_MBTN_AGAIN "SEARCH AGAIN" /* max 28 */
-/* note, 464 px */
-#define TXT_MBTN_NOTE_SAVED "Saved: GP%d switches the modes." /* max 56 */
-#define TXT_MBTN_NOTE_FAIL "GP%d not saved (flash)." /* max 56 */
-/* results page, reason column 224 px */
-#define TXT_MBTN_RESULT "mode button GP%d" /* max 26 */
-
-/* ------------------------------------------------- core/btnprobe.c */
-/* state of a pin in the list of 6 MODE BUTTON; GND and 3V3 stay */
-#define TXT_MBTN_CLS_OPEN "open" /* max 7 */
+#define TXT_MBTN_ZERO "COUNT FROM 0" /* max 28 */
+#define TXT_MBTN_OK "ALL THREE WORK" /* max 28 */
+/* results page, reason column 224 px: 26 columns, three numbers of 3 digits */
+#define TXT_MBTN_RESULT "A %lu, B %lu, MODE %lu" /* max 17 */
 
 /* ------------------------------------------------- core/mtclient.c */
 /* connection to the radio: "Radio: %s" and "Connection: %s" */
@@ -273,13 +273,11 @@
 /* tiles 154 px wide: 19 columns; the others are TXT_MENU_* of the
  * diagnostic firmware */
 #define TXT_MBM_STATUS "1 STATUS" /* max 18 */
-#define TXT_MBM_BUTTON "6 MODE BUTTON" /* max 18 */
+#define TXT_MBM_BUTTON "6 BUTTONS" /* max 18 */
 #define TXT_MBM_COMM "10 COMMUNICATOR" /* max 18 */
 #define TXT_MBM_LINK "11 RADIO LINK" /* max 18 */
 #define TXT_MBM_WIRING "12 WIRING" /* max 18 */
 /* status line of a tile: 142 px, 17 columns */
-#define TXT_MBM_BTN_FOUND "GP%d found: save" /* max 15 */
-#define TXT_MBM_BTN_UNKNOWN "not known yet" /* max 17 */
 #define TXT_MBM_NICK_UNSET "choose a nickname" /* max 17 */
 #define TXT_MBM_CONNECTED "CONNECTED" /* max 17 */
 #define TXT_MBM_CONNECTING "CONNECTING" /* max 17 */
@@ -291,21 +289,25 @@
 /* SIGNAL RUN texts are in crowpanel_diag/src/lang/en.h (TXT_GAME_). */
 
 /* ---- ui/page_games.c */
-/* descriptions: two lines, 40 columns beside one button, 24 beside two */
-#define TXT_GAMES_SR_ABOUT "Fly a courier drone through the caves. Needs the AD keys." /* wrap */
-#define TXT_GAMES_CK_ABOUT "International checkers on 100 cells." /* wrap */
+/* descriptions: one line, 40 columns beside one button, 24 beside two */
+#define TXT_GAMES_SR_ABOUT "Fly a drone in the caves. Needs AD KEY." /* max 40 */
+#define TXT_GAMES_BB_ABOUT "Break all the bricks with the ball." /* max 40 */
+#define TXT_GAMES_CK_ABOUT "International, 100 cells" /* max 24 */
+#define TXT_GAMES_DT_ABOUT "Surround the other dots" /* max 24 */
 /* buttons 126 px: 15 columns */
 #define TXT_GAMES_PLAY "PLAY" /* max 15 */
 #define TXT_GAMES_VS_PROGRAM "VS PROGRAM" /* max 15 */
 #define TXT_GAMES_WITH_FRIEND "WITH A FRIEND" /* max 15 */
-/* an invitation: 260 px (32 columns), %s is TXT_CK_NAME; buttons 96 px */
+/* an invitation: 260 px (32 columns), %s is TXT_CK_NAME or TXT_DT_NAME; buttons 96 px */
 #define TXT_GAMES_INVITES_ALL "invites everyone: %s" /* max 20 */
 #define TXT_GAMES_INVITES_YOU "invites you: %s" /* max 20 */
 #define TXT_GAMES_ACCEPT "ACCEPT" /* max 11 */
 #define TXT_GAMES_REFUSE "REFUSE" /* max 11 */
 /* lines across the screen from x = 8 */
-#define TXT_GAMES_INVITATIONS "INVITATIONS" /* max 58 */
-#define TXT_GAMES_NO_INVITATIONS "Invitations from friends appear here." /* max 58 */
+/* these two end before the button at x = 344, 126 px wide */
+#define TXT_GAMES_INVITATIONS "INVITATIONS" /* max 41 */
+#define TXT_GAMES_NO_INVITATIONS "Invitations from friends appear here." /* max 41 */
+#define TXT_GAMES_KEYS "KEY SETUP" /* max 15 */
 #define TXT_GAMES_OWN_OPEN "Your own invitation is open: WITH A FRIEND shows it." /* max 58 */
 /* choosing a friend (page_people.c): header title, button 180 px */
 #define TXT_GAMES_WHO "WHO TO PLAY WITH" /* max 21 */
@@ -314,9 +316,36 @@
 #define TXT_GAMES_SEND_FAILED "Could not send: too many messages are waiting." /* max 58 */
 #define TXT_GAMES_FINISH_FIRST "Finish your current game first." /* max 58 */
 
+/* ---- ui/page_keys.c */
+/* header after BACK; the line under it: 58 columns */
+#define TXT_KEYS_TITLE "KEY SETUP" /* max 21 */
+#define TXT_KEYS_ABOUT "AD keys K1-K5 and the buttons A and B, for all games." /* max 58 */
+/* functions: 76 px; UP, DOWN, FIRE and BOMB are TXT_GAME_F_* */
+#define TXT_KEYS_F_LEFT "LEFT" /* max 9 */
+#define TXT_KEYS_F_RIGHT "RIGHT" /* max 9 */
+#define TXT_KEYS_F_ENTER "ENTER" /* max 9 */
+/* what the function also does: 174 px before the CHANGE button */
+#define TXT_KEYS_H_LEFT "in SIGNAL RUN: BOMB" /* max 21 */
+#define TXT_KEYS_H_RIGHT "in SIGNAL RUN: FIRE" /* max 21 */
+#define TXT_KEYS_H_ENTER "in SIGNAL RUN: PAUSE" /* max 21 */
+#define TXT_KEYS_H_FIRE "other games: ENTER" /* max 21 */
+#define TXT_KEYS_H_BOMB "other games: BACK" /* max 21 */
+#define TXT_KEYS_WAIT "press a key or button..." /* max 29 */
+/* message line: 464 px (58 columns); %s is a function, then its number of 7 */
+#define TXT_KEYS_ASK "Press a key or button for %s" /* max 49 */
+#define TXT_KEYS_ASK_ALL "Press a key or button for %s (%d/%d), or SAVE" /* max 46 */
+#define TXT_KEYS_DONE "All assigned. SAVE to keep, CANCEL to discard." /* max 58 */
+#define TXT_KEYS_DEFAULTS "Default keys. SAVE to keep, CANCEL to discard." /* max 58 */
+#define TXT_KEYS_NOT_CAL "AD KEY is not calibrated: only A and B work here." /* max 58 */
+
 /* ---- ui/page_checkers.c */
-/* name: header (94..264) and games menu (24 columns) */
-#define TXT_CK_NAME "CHECKERS 100" /* max 21 */
+/* name: header (94..192) and games menu (24 columns) */
+#define TXT_CK_NAME "CHECKERS 100" /* max 12 */
+/* button in the header, 66 px: how the board or the paper looks now */
+#define TXT_CK_BOARD_LIGHT "LIGHT" /* max 7 */
+#define TXT_CK_BOARD_DARK "DARK" /* max 7 */
+/* notice over the header; %s is persist_status_text() */
+#define TXT_CK_BOARD_NOT_SAVED "Board colours NOT saved (%s): until restart" /* max 42 */
 /* side panel: lines word-wrapped to 23 columns, at most 3 lines each */
 #define TXT_CK_WITH_PROGRAM "With the program" /* wrap */
 #define TXT_CK_YOU_WHITE "You play WHITE" /* wrap */
@@ -382,4 +411,43 @@
 #define TXT_CK_R_DESYNC "boards differ" /* max 36 */
 #define TXT_CK_R_NO_SESSION "game was lost after a restart" /* max 36 */
 #define TXT_CK_R_CLOSED "closed" /* max 36 */
+
+/* ---- ui/page_dots.c; it also uses texts of page_checkers.c (TXT_CK_) */
+/* name: header (94..192) and games menu (24 columns) */
+#define TXT_DT_NAME "DOTS" /* max 12 */
+/* side panel: lines word-wrapped to 23 columns, at most 3 lines each */
+#define TXT_DT_YOU_RED "You play RED" /* wrap */
+#define TXT_DT_YOU_BLUE "You play BLUE" /* wrap */
+#define TXT_DT_YOUR_TURN "Your turn: tap a point twice" /* wrap */
+#define TXT_DT_PASSED "Your opponent passed. PASS ends the game." /* wrap */
+#define TXT_DT_SCORE "Red %d, blue %d" /* wrap */
+/* buttons 186 px: 23 columns */
+#define TXT_DT_PLAY_RED "PLAY: RED" /* max 23 */
+#define TXT_DT_PLAY_BLUE "PLAY: BLUE" /* max 23 */
+#define TXT_DT_RED "RED" /* max 23 */
+#define TXT_DT_BLUE "BLUE" /* max 23 */
+#define TXT_DT_PASS "PASS" /* max 23 */
+
+/* ---- ui/page_bricks.c; it also uses texts of SIGNAL RUN (TXT_GAME_) */
+/* name: header (94..240), games menu, and scale 3 on the title before the mascot */
+#define TXT_BB_NAME "BRICK BREAKER" /* max 13 */
+/* title: x = 16 to the mascot at x = 340 */
+#define TXT_BB_ABOUT1 "Break all the bricks with the ball." /* max 40 */
+#define TXT_BB_ABOUT2 "Catch what falls out of them:" /* max 40 */
+/* the two bonuses, after their pictures: x = 60 to the mascot */
+#define TXT_BB_MULTI "two more balls" /* max 34 */
+#define TXT_BB_WIDE "a wide platform for 15 seconds" /* max 34 */
+/* instead of the keys, 316 px: the game can be played by touch */
+#define TXT_BB_NO_KEYS "For the keys, calibrate 7 AD KEY." /* max 39 */
+/* before the keys that do it */
+#define TXT_BB_LAUNCH "LAUNCH" /* max 9 */
+/* below the mascot: the whole width */
+#define TXT_BB_TOUCH1 "Touch: drag the platform, let go to launch the ball." /* max 57 */
+#define TXT_BB_TOUCH2 "A tap on the score at the top pauses." /* max 57 */
+/* in the middle of the screen; %s is a key label (up to 6 letters) */
+#define TXT_BB_READY "Touch and let go, or press %s: the ball starts" /* max 52 */
+/* second line of the box, 37 columns */
+#define TXT_BB_PAUSED_HINT "tap or %s: go on, BACK: quit" /* max 31 */
+#define TXT_BB_CLEARED "all bricks broken  +%d" /* max 32 */
+#define TXT_BB_OVER_HINT "score %06lu - again: tap or %s" /* max 25 */
 #endif

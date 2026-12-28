@@ -40,15 +40,15 @@ One row of 16 contacts, 2.54 mm pitch, along the edge with USB-C J15.
 | Contact | Pin | Function | Use in Meshboy |
 |---|---|---|---|
 | 1, 2 | GP0, GP1 | UART0 TX, RX | Diagnostic messages, shared with J15 |
-| 3, 4 | GP2, GP3 | I2C1 SDA, SCL | Free, possible extra buttons |
+| 3, 4 | GP2, GP3 | I2C1 SDA, SCL | Free |
 | 5, 6 | GP4, GP5 | UART1 TX, RX | **Link to the ThinkNode** |
-| 7, 8 | GP6, GP7 | I2C1 SDA, SCL | Free, possible extra buttons |
-| 9 | GP19 | GPIO | Free, possible extra button |
+| 7, 8 | GP6, GP7 | I2C1 SDA, SCL | **Buttons A and B**, to GND |
+| 9 | GP19 | GPIO | **Button MODE**, to GND |
 | 10, 11 | GP20, GP21 | I2C0 SDA, SCL | Free, also on connector J6 |
 | 12 | GP26 | ADC0 | **AD KEY module** |
 | 13 | GP27 | ADC1 | Reserved for a second AD KEY module |
 | 14 | GP28 | ADC2 | Reserve |
-| 15 | GND | Ground | |
+| 15 | GND | Ground | AD KEY and the buttons |
 | 16 | 3V3 | 3.3 V | AD KEY power |
 
 The seller's pin table has two mistakes: it marks GP5 as UART1 TX and swaps ADC0
@@ -111,6 +111,12 @@ hard-coded.
 - Before connecting OUT, measure its voltage range with a multimeter.
 - Only one button at a time is recognised. If several are pressed, the module
   reports one of them.
+
+## Buttons A, B and MODE
+
+Three push buttons, each between its J2 contact (7, 8, 9) and GND. The pull-ups
+inside the RP2040 are used. Wiring and check:
+[WIRING.md](../firmware/main/docs/WIRING.md#5-buttons). Planned, not fitted yet.
 
 ## Connecting the two boards
 

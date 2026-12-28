@@ -22,9 +22,14 @@
 #define CFG_LINK_UP_MS 50          /* RX steadily high: the radio drives the line */
 #define CFG_LINK_DOWN_MS 600       /* RX never high for this long: no radio */
 
-/* ---- Mode button -------------------------------------------------------- */
-/* Pins that lead only to header J2 (GP20/21 also to J6): safe to read. */
-#define CFG_MODE_PINS {2, 3, 6, 7, 19, 20, 21, 27, 28}
+/* ---- Buttons ------------------------------------------------------------ */
+/* Three neighbours on header J2, each button between its pin and GND, internal
+ * pull-ups (docs/WIRING.md). Debounce time: CFG_DBTN_DEBOUNCE_MS. */
+#define CFG_BTN_A 6                /* J2 contact 7: FIRE, OK */
+#define CFG_BTN_B 7                /* J2 contact 8: BOMB, back */
+#define CFG_BTN_MODE 19            /* J2 contact 9: CONFIG, CHAT, GAMES in turn */
+/* The other free pins of J2: 6 BUTTONS reads them to find a misplaced wire. */
+#define CFG_FREE_PINS {2, 3, 20, 21, 27, 28}
 
 /* ---- User interface ------------------------------------------------------ */
 #define CFG_TOAST_MS 4000

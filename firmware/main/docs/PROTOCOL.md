@@ -33,11 +33,11 @@ packet; equal names are shown as `Name#2ea0`.
 |---|---|---|---|
 | 0x01 | TEXT | UTF-8 text | if addressed |
 | 0x02 | ACK | id u16, result u8 | no |
-| 0x03 | HELLO | games u8 (bit 0 = checkers), 1 = please answer | no |
+| 0x03 | HELLO | games u8 (bit 0 = checkers, bit 1 = dots), 1 = please answer | no |
 | 0x10 | GAME_INVITE | session u16, game u8, rules version u8 | if addressed |
 | 0x11 | GAME_ACCEPT | session u16 | yes |
 | 0x12 | GAME_REJECT | session u16, reason u8 | yes |
-| 0x13 | GAME_START | session u16, game u8, colour of the accepter u8 (0 white, 1 black) | yes |
+| 0x13 | GAME_START | session u16, game u8, colour of the accepter u8 (0 white or red, 1 black or blue) | yes |
 | 0x14 | GAME_MOVE | session u16, move number u16 (from 1), game data | yes |
 | 0x15 | GAME_CLOSE | session u16, reason u8 | yes |
 | 0x16 | GAME_STATE_REQ | session u16 | yes |
@@ -113,9 +113,28 @@ Squares are numbered 0–49, one less than in the official rules.
   rules (3 bytes), result, last move from and to.
 - **Hash:** FNV-1a over the 50 squares and the side to move.
 
+## Dots (game 2, rules version 1)
+
+A 12 × 12 grid; point = y × 12 + x, 0–143, from the top left. Red is colour 0,
+blue 1. The game starts with red at (5,5) and (6,6), blue at (6,5) and (5,6).
+Rules: `src/core/dots.h`.
+
+- **Move data:** point u8 (255 = pass), u32 hash of the position after the move.
+  The receiver plays the move on its own board and compares the hash, so a
+  move that is not legal there, or boards that differ, are refused.
+- **State data:** 56 bytes. 144 points × 3 bits (0 empty, 1 red dot, 2 blue
+  dot, 3 empty in a red area, 4 empty in a blue area, 5 captured red dot, 6
+  captured blue dot), then side to move | passes in a row << 1, then the last
+  move (point, 255 pass, 254 none). Scores and free points are counted from the
+  points.
+- **Hash:** FNV-1a over the 144 points, the side to move and the passes.
+
 ## Adding a game
 
 1. Rules and a `gp_rules_t` table (begin, peer move, over, save, load), see
-   `ckpair.c`. Take the next game number in `mbproto.h`.
-2. Add the table to `s_rules` in `ui/mb.c` and a page, and a line in `k_games`
-   in `ui/page_games.c`.
+   `ckpair.c` or `dtpair.c`. Take the next game number in `mbproto.h`.
+2. Add the table to `s_rules` in `ui/mb.c`, a page, and a line in `k_games` in
+   `ui/page_games.c` (it also says which page opens the paired game). The side
+   panel of a board game, `ui/gpanel.c`, already handles invitations, colour,
+   SYNC, giving up and playing again. Four games fill the games page; a fifth
+   needs a second page.

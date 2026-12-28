@@ -33,6 +33,8 @@ The project is at an early stage. There is no finished device yet.
 | Diagnostic firmware for the display board: screen, touch, buttons, SD card, Ukrainian and Latin keyboard | Ready, tested on a computer. Bench tests are still to be done |
 | [Main firmware](firmware/main/README.md) with three modes: settings, chat, games | Working on two devices: settings, chat over the radio. Range and long use are still to be tested |
 | Games: *SIGNAL RUN*, 100-cell checkers against the program or with a friend | Playable. A whole game between two devices over the radio has been played |
+| *Dots* ("Точки"), against the program or with a friend | Playable. Two devices played a whole game over the radio by themselves; not yet played by hand on the devices |
+| *Brick breaker* ("Блоки"), one player, random levels | Playable by touch or with the keys. Runs on both devices; the full check by hand is still open |
 | More games for two: Go, Battleship | Planned |
 | Battery power and enclosure | Planned |
 

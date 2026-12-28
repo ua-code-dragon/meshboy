@@ -19,7 +19,7 @@ CFLAGS ?= -std=c11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-missing-field
 # sim_audit.h watches every text drawn and every snprintf (see there)
 AUDIT = $(LANGDEF) -DGFX_AUDIT -include $(DIAG)/tests/sim/sim_audit.h
 INC = $(AUDIT) -I. -Iinclude -I.. -I$(SRC) -I$(SRC)/ui -I$(DIAG)/tests/sim/include -I$(D) -I$(D)/hal
-MAIN = $(wildcard $(SRC)/core/*.c) $(wildcard $(SRC)/ui/*.c) $(SRC)/hal/mode_button.c
+MAIN = $(wildcard $(SRC)/core/*.c) $(wildcard $(SRC)/ui/*.c) $(SRC)/hal/buttons.c
 SHARED = $(D)/report.c $(wildcard $(D)/core/*.c) $(wildcard $(D)/gfx/*.c) \
          $(addprefix $(D)/ui/,ui.c touch_input.c splash.c screensaver.c page_status.c page_display.c \
          page_touch.c page_keyboard.c page_sd.c page_adkey.c page_soak.c page_results.c)

@@ -1,7 +1,7 @@
-# Connecting the ThinkNode M2
+# Connecting the ThinkNode M2 and the buttons
 
-Three wires and one command over USB. After that the CrowPanel sets up the radio
-by itself.
+The radio: three wires and one command over USB. After that the CrowPanel sets it
+up by itself. The three buttons A, B and MODE are in [part 5](#5-buttons).
 
 ## 1. Wires
 
@@ -127,6 +127,39 @@ and says whether it matches. Other settings of the radio are kept.
 
 How it works: Meshboy sends the radio Meshtastic *admin messages* addressed to
 itself. The radio accepts them from its own serial port without a password.
+
+## 5. Buttons
+
+Three push buttons (normally open). Each connects its J2 contact to GND when
+pressed. Power off while soldering.
+
+| Button | CrowPanel J2 | Other side | Function |
+|---|---|---|---|
+| A | contact 7, printed `6` (GP6) | GND | FIRE, OK* |
+| B | contact 8, printed `7` (GP7) | GND | BOMB, back* |
+| MODE | contact 9, printed `19` (GP19) | GND | CONFIG → CHAT → GAMES |
+
+\* In the games: can be changed in *GAMES → KEY SETUP*.
+
+```text
+ J2 contact 7   "6"   ---[1k]---  A     ---+
+ J2 contact 8   "7"   ---[1k]---  B     ---+---  GND
+ J2 contact 9   "19"  ---[1k]---  MODE  ---+
+```
+
+- **To GND, never to 3.3 V.** The pull-up resistors inside the RP2040 are used, so
+  nothing else is needed, and no 3.3 V wire goes to the buttons.
+- **1 kΩ** in each signal wire is recommended. It protects the pin if it is ever
+  switched to output by mistake. The buttons work without it.
+- **No capacitors.** The firmware ignores contact bounce (25 ms).
+- **GND**: J2 has one GND contact, 15, which the AD KEY module uses too: join the
+  wires there. Or take it from the free I2C connector (J6): in the vendor's board
+  file its GND is the contact nearest USB-C J14, with 3.3 V right next to it. This
+  has not been measured: check with a multimeter before connecting.
+
+Check: *CONFIG → 6 BUTTONS* shows each button and counts its presses. If a button is
+on a wrong contact, the page names the pin that went to GND instead. Then tap *ALL
+THREE WORK*. Over USB, `pins` prints the same.
 
 ## Things to know
 

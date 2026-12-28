@@ -6,9 +6,11 @@
 #include "hal/persist.h"
 #include "hal/worker.h"
 #include "hardware/gpio.h"
+#include "pico/time.h"
 #include "sim.h"
 
 int g_wire[30], g_pull[30];
+repeating_timer_t *g_timer;
 fradio_t *g_radio;             /* our ThinkNode */
 bool g_loop_wire;              /* GP4 connected to GP5 */
 static uint8_t s_rx[65536];
@@ -61,7 +63,7 @@ bool worker_busy(void) { return false; }
 bool worker_run(void (*fn)(void *), void *arg) { fn(arg); return true; }
 
 /* flash records, one slot more than in the diagnostic simulator */
-static struct { int used; uint32_t magic; uint16_t ver; size_t size; uint8_t d[4096]; } s_slot[5];
+static struct { int used; uint32_t magic; uint16_t ver; size_t size; uint8_t d[4096]; } s_slot[6];
 uint32_t g_saves;
 persist_status_t persist_load(persist_slot_t s, uint32_t magic, uint16_t ver, void *out, size_t size, uint32_t *seq)
 {
