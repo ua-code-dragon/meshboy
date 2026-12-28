@@ -127,6 +127,27 @@ These files are committed, so a normal build does not need the extra tools:
 | `src/gfx/img_mascot_*.c` | `assets/mascot_kozak.svg`, used now | `make art-svg`, needs ImageMagick 7 |
 | the same files | `assets/mascot_kozak.png`, or another picture | `make art-png`, needs ImageMagick 7 |
 | `src/gfx/font_unifont.c` | GNU Unifont from the vendor files | `make font` |
+| `firmware/main/docs/sim-screens/en`, `uk`: screenshots and animations | the pages and games of the main firmware, running in the simulator | `make screens` |
+
+### Screenshots and animations
+
+```bash
+make screens
+```
+
+This plays a scenario through the real pages, games and radio protocol of the
+main firmware, with simulated touch, keys and radios, once in English and once in
+Ukrainian. It writes 27 PNG and 7 GIF files for each language and stops if a text
+does not fit or is left in English. The same sources give the same files. Run it
+after changing a page, a text or a game, look at the result and commit it with the
+change.
+
+The scenario is
+[`docs_screens.c`](../firmware/main/tests/sim/docs_screens.c): what is tapped and
+typed, the names, and which moments become a picture. The GIF writer is
+[`gif.h`](../firmware/main/tests/sim/gif.h); no other tool is needed. In the
+animations a ring shows the finger, and waiting for the radio is shown 8 to 10
+times faster than it is.
 
 ### Changing the mascot
 

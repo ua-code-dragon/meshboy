@@ -12,7 +12,7 @@ own boards yet.
 | Elecrow ThinkNode M2 (CIL13002M) | Meshtastic radio | Our board is marked `ThinkNode-M2 V1.1` |
 | Five-button AD KEY module | Game buttons | One analog output. Keyestudio KS0466 is the reference, our exact model is to be confirmed |
 | microSD card | Optional storage | FAT16, FAT32 or exFAT |
-| Two 18650 cells and a charging board | Future power supply | Not identified yet. **Do not connect** |
+| Two 18650 cells in parallel (1S2P) and a power-bank module on the FM5324HJ1 | [Power supply](#power-supply) | Not tested yet. **Do not connect to the boards before the tests below** |
 
 ## CrowPanel Pico HMI 3.5"
 
@@ -134,16 +134,103 @@ Use the connector or the J2 pins, not both. The contacts of J1 (HY2.0-4P) are
 counted from the end nearest USB-C J14. This order comes from the vendor's board
 file: check the cable with a multimeter before use.
 
+## Power supply
+
+Two 18650 lithium-ion cells in parallel (**1S2P**) and a power-bank module built on
+the **FM5324HJ1**, a chip that holds the charger, the 5 V converter and the charge
+display of a power bank.
+
+```text
+USB charger, 5 V ──> power-bank module, FM5324HJ1 ──> 5 V ──> CrowPanel and ThinkNode
+                               │
+                     two 18650 cells, 1S2P, 2.9 to 4.2 V
+```
+
+Two cells in parallel keep the voltage of one cell and have twice its capacity.
+The chip is made for a single cell, so 1S2P fits it. Two cells in series (2S1P)
+would not.
+
+### The FM5324HJ1
+
+From the [datasheet](REFERENCES.md#power-supply), version 1.0 of 2023-11-30.
+Nothing here has been measured on our module.
+
+| Property | Value |
+|---|---|
+| Charging input | 4.7 to 5.5 V recommended, **6 V at most** |
+| Charging current | up to 2.0 A from a 5 V input |
+| End of charge | 4.20 V, when the current falls to about 300 mA |
+| Deeply discharged cells | below 3.0 V charged with about 270 mA |
+| Output | 5.1 V without load; up to 2.4 A at 5 V |
+| Efficiency of the converter | up to 94 % |
+| Protection | output over 3.0 A, short circuit, overheating |
+| Empty battery | the output stops at 2.90 V; to start, the cells need 3.21 V |
+| Small load | **below about 80 mA the output switches off after 24 to 40 seconds** |
+| Its own consumption in standby | about 55 µA |
+| Charge display | one to four LEDs |
+| Button | short press: output on; press twice: off; long press: torch. Differs between versions |
+| Air temperature | 0 to 50 °C |
+
+The chip is also sold in versions with a smaller current, another full-charge
+voltage or no switch-off at a small load. Which one our module has is to be
+checked.
+
+### What this means for Meshboy
+
+- **Current.** The vendor ratings of the two boards add up to 3 A (2 A and 1 A),
+  more than the 2.4 A of the chip. These are ratings, not what the boards really
+  take; that has to be measured, with the radio sending and its battery charging.
+- **Switch-off at a small load.** If the device ever takes less than about 80 mA,
+  for example with a dark screen, the module will cut its power. Either the load
+  stays higher, or the module has a version of the chip without this function.
+- **Charging while playing.** When the charger is unplugged, the converter starts
+  after a delay. The 5 V may be missing for a moment, and the CrowPanel could
+  restart.
+- **Three chargers.** The CrowPanel and the ThinkNode have battery chargers of
+  their own. The 18650 cells belong to the power-bank module only: never connect
+  them to J16 of the CrowPanel or to the battery connector of the ThinkNode.
+- **Charge level.** It is shown by the LEDs of the module. The firmware cannot
+  read it.
+
+### Still open
+
+| Question | Why it matters |
+|---|---|
+| Type, capacity and age of the cells | Running time. Cells in parallel must be of the same type and state |
+| Is there a protection circuit, on the module or in the cells? | The datasheet does not say that the chip replaces it |
+| Exact module and version of the chip | Current, switch-off at a small load, button |
+| How the 5 V reaches the two boards | One USB cable for each, or a common 5 V line with a power switch |
+| Where the button and the LEDs go in the enclosure | The user has to see the charge |
+
+### Tests before connecting the boards
+
+Use a dummy load, not the boards. Write the results down.
+
+1. Before joining the cells: the voltage of each. Join them only when both are
+   equal, within a few hundredths of a volt. Then check the polarity.
+2. Charge under supervision, on a surface that does not burn: current, end
+   voltage, temperature of the cells and of the module.
+3. Output without load, at 0.5, 1, 2 and 2.4 A: voltage, ripple, temperature.
+4. A load under 80 mA: does the output switch off, and after how long?
+5. Plug the charger in and out under load: is there a gap in the 5 V?
+6. Discharge until the module stops: the voltage at which it does.
+7. The real current of the CrowPanel and of the ThinkNode, each from USB, with full
+   brightness, sound and radio transmission.
+
 ## Safety
 
 - **Never connect the two 3V3 outputs, the 5 V pins or the batteries of the
   boards to each other.** For now each board has its own USB supply.
 - **Never switch on the radio without its antenna.** It can damage the
   transmitter.
-- **Do not use the 18650 cells yet.** The type of the charging board, the way
-  the cells are connected and their protection are unknown. Two cells in parallel
-  (1S2P) and two in series (2S1P) need different chargers, protection and
-  converters.
+- **Do not power the boards from the 18650 cells yet.** First the module has to
+  pass the [tests with a dummy load](#tests-before-connecting-the-boards), and it
+  must be clear how the cells are protected.
+- **The cells go in parallel (1S2P), never in series.** The module is made for the
+  voltage of one cell. Join only equal cells with equal voltage: otherwise a large
+  current flows from one into the other.
+- Do not short-circuit, pierce or solder the cells, and do not use damaged ones.
+  Use a holder or spot-welded tabs.
 - Do not leave one board powered through the UART wires while the other is off.
   This has to be studied before the boards get separate power switches.
 - Use the LoRa region that matches the radio version and local rules.

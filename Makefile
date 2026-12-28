@@ -9,6 +9,7 @@
 #   make deps          download the pinned libraries
 #   make main          build the main firmware: chat, games, settings (UF2)
 #   make test-main     its tests on the computer, no board needed
+#   make screens       its screenshots and animations for the documentation
 #   make radio-setup   prepare a ThinkNode M2 for the CrowPanel, once per radio
 #   make firmware      build the diagnostic firmware (UF2)
 #   make test          its unit tests + UI simulation, no board needed
@@ -181,6 +182,9 @@ test-main-bridge:
 	$(MAKE) -C "$(MAIN)/tests/bridge"
 test-main-sim:
 	$(foreach l,$(LANGS),$(MAKE) -C "$(MAIN)/tests/sim" MESHBOY_LANG=$(l) &&) true
+
+screens: ## Screenshots and animations of the main firmware, for the documentation
+	$(foreach l,$(LANGS),$(MAKE) -C "$(MAIN)/tests/sim" docs MESHBOY_LANG=$(l) &&) true
 
 # ------------------------------------------------------------- ThinkNode M2
 # The radio's serial module is off from the factory, so this one step needs the

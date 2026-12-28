@@ -60,7 +60,8 @@ unsigned ck_core(void) { return 0; }
 void worker_init(void) {}
 unsigned worker_stack_free(void) { return 0; }
 bool worker_busy(void) { return false; }
-bool worker_run(void (*fn)(void *), void *arg) { fn(arg); return true; }
+void *g_worker_arg;            /* the last job: docs_screens.c reads the checkers program's move */
+bool worker_run(void (*fn)(void *), void *arg) { g_worker_arg = arg; fn(arg); return true; }
 
 /* flash records, one slot more than in the diagnostic simulator */
 static struct { int used; uint32_t magic; uint16_t ver; size_t size; uint8_t d[4096]; } s_slot[6];

@@ -2,9 +2,11 @@
 
 | Document | What is inside |
 |---|---|
-| [PROJECT.md](PROJECT.md) | Goal, authors, planned features, stages and status |
+| [PROJECT.md](PROJECT.md) | Goal, authors, planned features, stages and status, future improvements |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the boards and the firmware work together, radio link and game protocol |
-| [HARDWARE.md](HARDWARE.md) | Boards, controllers, pins, wiring, safety |
+| [HARDWARE.md](HARDWARE.md) | Boards, controllers, pins, wiring, power supply, safety |
+| [Games](games/README.md) | The four games: rules, controls, points, animations |
+| [SCREENS.md](SCREENS.md) | All screens of the main firmware in English and in Ukrainian |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Tools, build, loading, tests |
 | [REFERENCES.md](REFERENCES.md) | Links to vendor documents, manuals and datasheets |
 | [THIRD_PARTY.md](THIRD_PARTY.md) | Licences of other people's work |

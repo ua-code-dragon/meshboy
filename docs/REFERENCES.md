@@ -1,6 +1,6 @@
 # References
 
-Links checked on 2026-12-20. Copies hosted by someone other than the manufacturer
+Links checked on 2026-12-20, those of the power supply on 2026-12-28. Copies hosted by someone other than the manufacturer
 are marked as *mirror*.
 
 ## CrowPanel Pico HMI 3.5"
@@ -58,6 +58,13 @@ are marked as *mirror*.
 |---|---|
 | Keyestudio KS0466, reference model | <https://wiki.keyestudio.com/KS0466_Keyestudio_AD_KEY_Button_Module%28Black_and_Eco-friendly%29> |
 
+## Power supply
+
+| Part | Document | Link |
+|---|---|---|
+| FM5324HJ1 | Power-bank chip, Shenzhen Fuman (Superchip). Datasheet V1.0, 2023-11-30, in Chinese, *mirror*. The source of our numbers | <https://dfsimg2.hqewimg.com/group6/M00/02/F3/wKhk6WhSjc6AaXiFAA8Cx2nkUro031.pdf> |
+| FM5324HJ1 | Seller page with the datasheet | <https://lcsc.com/product-detail/Battery-Management_Shenzhen-Fuman-Elec-FM5324HJ1_C29781275.html> |
+
 ## Meshtastic
 
 | Document | Link |
@@ -67,6 +74,9 @@ are marked as *mirror*.
 | Port numbers, `PRIVATE_APP` | <https://meshtastic.org/docs/development/firmware/portnum/> |
 | Channels | <https://meshtastic.org/docs/configuration/radio/channels/> |
 | Device roles | <https://meshtastic.org/docs/configuration/radio/device/> |
+| Position and GPS settings | <https://meshtastic.org/docs/configuration/radio/position/> |
+| Radio settings: speeds, airtime limits | <https://meshtastic.org/docs/overview/radio-settings/> |
+| Audio module, Codec2, 2.4 GHz only | <https://meshtastic.org/docs/configuration/module/audio/> |
 | Python command line | <https://meshtastic.org/docs/software/python/cli/installation/> |
 | Web flasher | <https://flasher.meshtastic.org/> |
 | Firmware source | <https://github.com/meshtastic/firmware> |

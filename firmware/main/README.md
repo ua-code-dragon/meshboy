@@ -10,14 +10,17 @@ of the screen.
 | **CHAT** | Messages to everyone or to one person, history with scrolling, list of people |
 | **GAMES** | Game menu, invitations. *SIGNAL RUN* and *BRICK BREAKER* for one player; *CHECKERS 100* and *DOTS* against the program or with a friend over the radio |
 
-| | |
-|---|---|
-| ![Chat](docs/sim-screens/chat.png) | ![Checkers](docs/sim-screens/checkers_pair.png) |
-| ![Settings](docs/sim-screens/communicator.png) | ![Games](docs/sim-screens/games.png) |
-| ![Dots with a friend](docs/sim-screens/dots.png) | ![Dots with the program](docs/sim-screens/dots_solo.png) |
-| ![Brick breaker](docs/sim-screens/bricks.png) | ![Its title](docs/sim-screens/bricks_title.png) |
+![Start, then the three modes](docs/sim-screens/en/modes.gif)
 
-*Screens from the computer simulator.*
+| | English | Українська |
+|---|---|---|
+| CHAT | ![Chat, English](docs/sim-screens/en/chat.png) | ![Chat, Ukrainian](docs/sim-screens/uk/chat.png) |
+| GAMES | ![Games, English](docs/sim-screens/en/games.png) | ![Games, Ukrainian](docs/sim-screens/uk/games.png) |
+| CONFIG | ![Main menu, English](docs/sim-screens/en/config.png) | ![Main menu, Ukrainian](docs/sim-screens/uk/config.png) |
+| Communicator settings | ![Settings, English](docs/sim-screens/en/communicator.png) | ![Settings, Ukrainian](docs/sim-screens/uk/communicator.png) |
+
+*Screens from the computer simulator; the names and messages are examples.
+[All screens](../../docs/SCREENS.md).*
 
 > **Status, 2026-12-20:** tested on the computer and on one CrowPanel. It connects
 > to a real ThinkNode, and two devices have exchanged chat messages and
@@ -60,7 +63,9 @@ new one, so every function always has a key. Without the buttons, ASSIGN ALL can
 be saved after the five AD keys. MODE always switches the modes. The setup is for
 the games; elsewhere A is OK and B goes back.
 
-![Key setup](docs/sim-screens/keys.png)
+| English | Українська |
+|---|---|
+| ![Key setup, English](docs/sim-screens/en/keys.png) | ![Key setup, Ukrainian](docs/sim-screens/uk/keys.png) |
 
 ### Buttons
 
@@ -88,6 +93,8 @@ screensaver only wakes the screen.
 
 ### Chat
 
+![A message is typed, sent and answered](docs/sim-screens/en/chat.gif)
+
 Marks on your own messages:
 
 | Mark | Meaning |
@@ -102,68 +109,20 @@ Marks on your own messages:
 Tap a message to answer its author. The last 80 messages are kept, in RAM: they
 are lost when the device is switched off.
 
-### Checkers 100
+### Games
 
-The board has black and white cells; for a dark one see
-[Light and dark boards](#light-and-dark-boards).
+Rules, controls, points and screens of each game:
 
-International rules: men capture backwards, kings fly, the longest capture is
-compulsory, a man is crowned only when the move ends on the last row. Pieces that
-can move are framed. Tap a piece, then its destination. With the keys: the arrows
-go to the next piece that can move, ENTER chooses it, the arrows go to its
-targets, ENTER moves. LEFT and RIGHT reach every one of them. ENTER on the chosen
-piece, or BACK, drops it.
+| Game | In short |
+|---|---|
+| [SIGNAL RUN](../../docs/games/signal-run.md) | cave flyer for one player, needs the AD KEY module |
+| [Brick breaker](../../docs/games/brick-breaker.md) | for one player, random stages, by touch or with the keys |
+| [Checkers 100](../../docs/games/checkers-100.md) | international draughts, with the program or with a friend |
+| [Dots](../../docs/games/dots.md) | "Точки" on a 12 × 12 grid, with the program or with a friend |
 
-With a friend, the one who accepts the invitation chooses the colour and goes
-first. The chat works during the game, and leaving the page does not end it.
-SYNC asks the other device again if a move seems lost.
-
-### Dots
-
-"Точки": red and blue put dots on a 12 × 12 grid in turn, starting from a cross
-of four dots in the centre. Rules, simplified to fit the screen and the radio:
-
-- A dot that closes a chain of its colour around dots of the other colour
-  captures them. Chain dots touch in any of the 8 directions; the edge of the
-  board is not a wall. Each captured dot is a point.
-- The captured area is shaded in the capturer's colour. Nothing inside it can
-  be played, used in a chain or captured again.
-- An area closed with nothing of the other colour inside stays open. A dot put
-  into it is captured at once, unless that dot captures something itself.
-- PASS skips a turn. Two passes in a row, or a full board, end the game; more
-  points wins.
-
-Tap a free point to choose it, tap it again to put the dot. With the keys: the
-arrows move the choice, ENTER puts the dot, BACK drops the choice.
-
-The program has the three levels of checkers: EASY captures when it can, MEDIUM
-also stops most of your captures, HARD stops them all and looks one move ahead. It
-answers a pass with a pass when it is not behind. LEVEL and PLAY are shared with
-checkers; red moves first against the program.
-
-### Brick breaker
-
-"Блоки", for one player, in the way of Breakout: the platform sends the ball up,
-every brick breaks at the first hit, and the stage ends with the last brick.
-
-- Every stage is random, its right half a mirror of the left one. There are
-  more rows and a faster ball from stage to stage.
-- Some bricks drop a bonus; catch it with the platform. Blue with three balls:
-  two more balls, up to six. Orange with an arrow: a wide platform for 15
-  seconds; it blinks before it ends.
-- The place where the ball meets the platform decides the angle: the middle
-  sends it straight up, an end far to that side.
-- Three lives. One is lost when the last ball falls down.
-- Points: 10 for a brick, 50 for a bonus, 100 × stage for a cleared stage.
-
-| | Touch | Keys |
-|---|---|---|
-| Move the platform | drag anywhere below the header | LEFT, RIGHT |
-| Launch, go on, play again | touch and let go | ENTER, FIRE |
-| Pause | tap the score at the top | ENTER, BACK |
-
-It does not need the AD KEY module. MODE in the middle of a game pauses it, and
-GAMES returns to it; BACK ends it.
+LEVEL and PLAY, the colour against the program, are shared by checkers and Dots.
+The chat works during a game, and leaving the page does not end it. How to invite
+someone: [Playing with a friend](../../docs/games/README.md#playing-with-a-friend).
 
 ### Light and dark boards
 
@@ -180,8 +139,8 @@ friend you play with keeps their own.
 
 | Light | Dark |
 |---|---|
-| ![Light checkers board](docs/sim-screens/checkers.png) | ![Dark checkers board](docs/sim-screens/checkers_dark.png) |
-| ![Light paper](docs/sim-screens/dots_light.png) | ![Dark paper](docs/sim-screens/dots_dark.png) |
+| ![Light checkers board](docs/sim-screens/en/checkers.png) | ![Dark checkers board](docs/sim-screens/en/checkers_dark.png) |
+| ![Light paper](docs/sim-screens/en/dots.png) | ![Dark paper](docs/sim-screens/en/dots_dark.png) |
 
 ## USB commands
 
@@ -229,6 +188,9 @@ Details: [PROTOCOL.md](docs/PROTOCOL.md).
 | Screens | 148 checks, 82 screenshots, the three buttons on every kind of page, the games and the key setup with the keys, both boards light and dark, one paired game of checkers played by touch to the end, a paired game of Dots with a capture and two passes, a stage of the brick breaker by touch and a game with the keys, comparing the picture 89 times with one drawn anew; run in English and in Ukrainian, failing on text that does not fit or is left in English |
 
 The radios in these tests are simulated.
+
+`make screens` runs the same simulator to make the pictures of the documentation,
+see [Screenshots and animations](../../docs/DEVELOPMENT.md#screenshots-and-animations).
 
 ## Known limits
 

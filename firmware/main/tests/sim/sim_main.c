@@ -57,6 +57,7 @@ static void friend_step(uint32_t ms)
     }
 }
 
+static void (*s_on_step)(void); /* docs_screens.c records its animations here */
 static void step_ms(uint32_t ms)
 {
     for (uint32_t t = 0; t < ms; t += 5) {
@@ -65,6 +66,7 @@ static void step_ms(uint32_t ms)
         friend_step(mb_ms());
         if (g_timer) g_timer->callback(g_timer);
         app_step(time_us_64());
+        if (s_on_step) s_on_step();
     }
 }
 
@@ -402,9 +404,9 @@ static void board_tap(int sq)
     tap(4 + c * 28 + 14, 35 + r * 28 + 14);
 }
 
-int main(int argc, char **argv)
+/* both radios, the friend and the services of the firmware */
+static void sim_begin(const char *friend_nick)
 {
-    if (argc > 1) g_out = argv[1];
     fr_air_init(&s_air, 5);
     fr_init(&s_ra, &s_air, 0x90E9A120, "Meshtastic a120", sim_uart_rx, NULL);
     fr_init(&s_rb, &s_air, 0x8FCF2EA0, "Meshtastic 2ea0", f_rx, NULL);
@@ -412,7 +414,7 @@ int main(int argc, char **argv)
     s_ra.serial_on = false; /* at first the radio's serial module is off */
     const comm_hooks_t h = {f_game, f_tx, NULL, NULL};
     comm_init(&s_fc, f_write, &h, 4242);
-    comm_set_nick(&s_fc, "Тарас");
+    comm_set_nick(&s_fc, friend_nick);
     ckpair_rules(&s_fr, &s_fk);
     dtpair_rules(&s_fdr, &s_fd);
     s_ft[0] = &s_fr;
@@ -424,6 +426,12 @@ int main(int argc, char **argv)
     tin_init();
     adk_rt_init();
     mb_init();
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1) g_out = argv[1];
+    sim_begin("Тарас");
     splash_draw();
     splash_countdown(2300);
     shot("splash");
