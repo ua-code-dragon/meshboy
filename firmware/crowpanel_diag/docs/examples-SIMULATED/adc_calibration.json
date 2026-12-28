@@ -1,0 +1,24 @@
+{
+  "schema": "meshboy.adkey.calibration",
+  "schema_version": 1,
+  "build_id": "MESHBOY-DIAG-0.1.0-SIM",
+  "valid": true,
+  "result": "OK",
+  "adc": {"gpio": 26, "channel": 0, "resolution_bits": 12, "code_min": 0, "code_max": 4095, "sample_rate_hz": 200, "filter": "running_median", "filter_window": 5, "classifier_input": "filtered"},
+  "reference": {"vref_mv": 3300, "measured": false, "source": "nominal ADC_AVDD=+3V3 rail via R5 0R (schematic), not measured"},
+  "supply": "VCC=CrowPanel 3V3 (J2.16), board on USB-C J14",
+  "classifier": {"debounce_ms": 30, "hysteresis_codes": 16, "unknown_timeout_ms": 250, "settle_ms": 250},
+  "units": {"codes": "12-bit ADC code, integer", "center_std": "ADC code, 0.1 precision"},
+  "states": [
+    {"state": 0, "label": "RELEASED", "captures": 3, "samples": 1200, "center": 3720.0, "std": 2.6, "obs_min": 3716, "obs_max": 3724, "p01": 3716, "p99": 3724, "accept_lo": 3481, "accept_hi": 3959},
+    {"state": 1, "label": "K1", "captures": 3, "samples": 1200, "center": 12.0, "std": 2.6, "obs_min": 8, "obs_max": 16, "p01": 8, "p99": 16, "accept_lo": 0, "accept_hi": 183},
+    {"state": 2, "label": "K2", "captures": 3, "samples": 1200, "center": 690.0, "std": 2.6, "obs_min": 686, "obs_max": 694, "p01": 686, "p99": 694, "accept_lo": 519, "accept_hi": 872},
+    {"state": 3, "label": "K3", "captures": 3, "samples": 1200, "center": 1410.0, "std": 2.6, "obs_min": 1406, "obs_max": 1414, "p01": 1406, "p99": 1414, "accept_lo": 1228, "accept_hi": 1582},
+    {"state": 4, "label": "K4", "captures": 3, "samples": 1200, "center": 2090.0, "std": 2.6, "obs_min": 2086, "obs_max": 2094, "p01": 2086, "p99": 2094, "accept_lo": 1918, "accept_hi": 2262},
+    {"state": 5, "label": "K5", "captures": 3, "samples": 1200, "center": 2770.0, "std": 2.6, "obs_min": 2766, "obs_max": 2774, "p01": 2766, "p99": 2774, "accept_lo": 2598, "accept_hi": 3009}
+  ],
+  "order_ascending": ["K1", "K2", "K3", "K4", "K5", "RELEASED"],
+  "boundaries": [351, 1050, 1750, 2430, 3245],
+  "limitations": "multi-button chords unsupported (reference module reports the minimum-value key)",
+  "integrity": {"algorithm": "CRC-32/IEEE over binary adk_cal_t v1", "crc32": "0xE81A243E"}
+}

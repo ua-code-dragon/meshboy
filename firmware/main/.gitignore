@@ -1,0 +1,11 @@
+build/
+tests/host_tests
+tests/host_tests.dSYM/
+tests/obj/
+tests/bridge/bridge.so
+tests/bridge/bridge.so.dSYM/
+tests/sim/ui_sim
+tests/sim/ui_sim.dSYM/
+tests/sim/sim_hal.o
+tests/sim/obj/
+tests/sim/out/

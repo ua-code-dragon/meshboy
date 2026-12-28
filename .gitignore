@@ -1,0 +1,46 @@
+# Private working files: project context, tasks, agent settings
+.claude/
+CLAUDE.local.md
+
+# Downloaded by the Makefile (make deps, make vendor)
+/deps/
+/firmware/crowpanel_diag/third_party/fatfs/*
+!/firmware/crowpanel_diag/third_party/fatfs/ffconf.h
+!/firmware/crowpanel_diag/third_party/fatfs/LICENSE.txt
+
+# Build output
+build/
+*.elf
+*.uf2
+*.bin
+*.hex
+*.o
+*.map
+*.dSYM/
+
+# Test programs and simulator output
+/firmware/*/tests/host_tests
+/firmware/*/tests/sim/ui_sim
+/firmware/*/tests/sim/ui_sim-*
+/firmware/*/tests/sim/out/
+/firmware/*/tests/sim/out-uk/
+/firmware/*/tests/obj/
+/firmware/*/tests/sim/obj/
+*.so
+
+# Secrets: Meshtastic device dumps and backups contain channel keys
+*.info
+/backup/
+.env
+.env.*
+
+# Python, editors, operating systems
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
